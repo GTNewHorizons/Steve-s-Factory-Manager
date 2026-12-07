@@ -60,9 +60,10 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
+        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN,15,65){
+            @Override
+            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData(); }
 
-        //TODO Check if needs to be checked if Damage is applicable to item (probably not, since if item doesnt actually have dmg this shouldnt do anyting)
-        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN,65,57){
             @Override
             public void setValue(boolean val) { getSelectedSetting().setDmgHigherSet(val); }
 
@@ -73,9 +74,9 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
         });
 
-        numberTextBoxes.addTextBox(dmgHigherThanTextBox = new TextBoxNumber(70,57,5,true){
+        numberTextBoxes.addTextBox(dmgHigherThanTextBox = new TextBoxNumber(70,65,5,true){
             @Override
-            public boolean isVisible() { return getSelectedSetting().getDmgHigherSet(); }
+            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData() && getSelectedSetting().getDmgHigherSet(); }
 
             @Override
             public void onNumberChanged() {
@@ -84,7 +85,10 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
-        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_LOWER_THAN, 65, 63) {
+        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_LOWER_THAN, 15, 78) {
+            @Override
+            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData(); }
+
             @Override
             public void setValue(boolean val) { getSelectedSetting().setDmgLowerSet(val); }
 
@@ -95,9 +99,9 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
         });
 
-        numberTextBoxes.addTextBox(dmgLowerThanTextBox = new TextBoxNumber(70,63, 5, true) {
+        numberTextBoxes.addTextBox(dmgLowerThanTextBox = new TextBoxNumber(70,78, 5, true) {
             @Override
-            public boolean isVisible() { return getSelectedSetting().getDmgLowerSet(); }
+            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData() && getSelectedSetting().getDmgLowerSet(); }
 
             @Override
             public void onNumberChanged() {

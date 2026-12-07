@@ -398,7 +398,8 @@ gui.sfm.PermissionRestricted=Restricted access
 gui.sfm.PermissionCreative=Creative access
 gui.sfm.PermissionInventory=Inventory access
 gui.sfm.PermissionDenied=No access
-
+gui.sfm.DamageHigherThan=Damage >
+gui.sfm.DamageLowerThan=Damage <
 
 # ======================================
 #				OTHER

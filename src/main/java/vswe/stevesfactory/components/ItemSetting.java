@@ -22,7 +22,6 @@ public class ItemSetting extends Setting {
     private FuzzyMode fuzzyMode;
     private ItemStack item;
 
-    //Settings for Damage HigherLower since they can't be stored directly in the Items NBT
     public boolean dmgHigherSet = false;
     private int dmgHigherThan = 0;
     public boolean dmgLowerSet = false;
@@ -119,7 +118,7 @@ public class ItemSetting extends Setting {
 
     public void setDmgHigherThan(int dmgHigherThan) {
 
-        this.dmgHigherThan=(Math.max(item.getMaxDamage(), dmgHigherThan));
+        this.dmgHigherThan= Math.min(item.getMaxDamage(), dmgHigherThan);
     }
 
     public int getDmgLowerThan() {
@@ -128,7 +127,7 @@ public class ItemSetting extends Setting {
 
     public void setDmgLowerThan(int dmgLowerThan) {
 
-        this.dmgLowerThan= Math.min(0, dmgLowerThan);
+        this.dmgLowerThan= Math.max(0, dmgLowerThan);
     }
 
     @Override
@@ -180,6 +179,10 @@ public class ItemSetting extends Setting {
     private static final String NBT_SETTING_FUZZY = "FuzzyMode";
     private static final String NBT_SETTING_ITEM_COUNT = "ItemCount";
     private static final String NBT_TAG = "tag"; // must be "tag" to match the vanilla value, see ItemStack.readFromNBT
+    private static final String NBT_SETTING_DAMAGE_HIGHER_SET = "DmgHigherSet";
+    private static final String NBT_SETTING_DAMAGE_HIGHER_THAN = "DmgHigherThan";
+    private static final String NBT_SETTING_DAMAGE_LOWER_SET = "DmgLowerSet";
+    private static final String NBT_SETTING_DAMAGE_LOWER_THAN = "DmgLowerThan";
 
     @Override
     public void load(NBTTagCompound settingTag) {
@@ -201,6 +204,11 @@ public class ItemSetting extends Setting {
             item.setTagCompound(null);
         }
 
+        dmgHigherSet = settingTag.getBoolean(NBT_SETTING_DAMAGE_HIGHER_SET);
+        dmgHigherThan = settingTag.getShort(NBT_SETTING_DAMAGE_HIGHER_THAN);
+        dmgLowerSet = settingTag.getBoolean(NBT_SETTING_DAMAGE_LOWER_SET);
+        dmgLowerThan = settingTag.getShort(NBT_SETTING_DAMAGE_LOWER_THAN);
+
         if (HAS_ADDONS) this.item = ADDONS_HOOKS.fixLoadingStack(this.item);
     }
 
@@ -210,6 +218,10 @@ public class ItemSetting extends Setting {
         settingTag.setShort(NBT_SETTING_ITEM_COUNT, (short) item.stackSize);
         settingTag.setShort(NBT_SETTING_ITEM_DMG, (short) item.getItemDamage());
         settingTag.setByte(NBT_SETTING_FUZZY, (byte) fuzzyMode.ordinal());
+        settingTag.setBoolean(NBT_SETTING_DAMAGE_HIGHER_SET, dmgHigherSet);
+        settingTag.setShort(NBT_SETTING_DAMAGE_HIGHER_THAN, (short)dmgHigherThan);
+        settingTag.setBoolean(NBT_SETTING_DAMAGE_LOWER_SET, dmgLowerSet);
+        settingTag.setShort(NBT_SETTING_DAMAGE_LOWER_THAN, (short)dmgLowerThan);
         if (item.getTagCompound() != null) {
             settingTag.setTag(NBT_TAG, item.getTagCompound());
         }
@@ -239,15 +251,15 @@ public class ItemSetting extends Setting {
                     // note that this falls through into the precise one, this is on purpose
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && this.getItem().getItemDamage() == other.getItemDamage()
-                            && (this.getDmgHigherSet() && this.getDmgHigherThan() > other.getItemDamage())
-                            && (this.getDmgLowerSet() && this.getDmgLowerThan() < other.getItemDamage())
+                            && (this.getDmgHigherSet() || this.getDmgLowerSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && checkHigherThanDamage(other)
+                            && checkLowerThanDamage(other)
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && this.getItem().getItemDamage() == other.getItemDamage()
-                            && (this.getDmgHigherSet() && this.getDmgHigherThan() > other.getItemDamage())
-                            && (this.getDmgLowerSet() && this.getDmgLowerThan() < other.getItemDamage());
+                            && (this.getDmgHigherSet() || this.getDmgLowerSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && checkHigherThanDamage(other)
+                            && checkLowerThanDamage(other);
                 case FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem());
                 case MOD_GROUPING:
@@ -258,6 +270,22 @@ public class ItemSetting extends Setting {
                     return false;
             }
         }
+    }
+
+    //Would it make more sense for it to check by this.getHigherThan() < other.getItemDamage()?
+    //This way feels easier to read by players
+    private boolean checkHigherThanDamage(ItemStack other) {
+        if (!this.getDmgHigherSet()) return true;
+        int damageDiff = (other.getMaxDamage() - other.getItemDamage());
+
+        return this.getDmgHigherThan() < damageDiff;
+    }
+
+    private boolean checkLowerThanDamage(ItemStack other) {
+        if (!this.getDmgLowerSet()) return true;
+        int damageDiff = (other.getMaxDamage() - other.getItemDamage());
+
+        return this.getDmgLowerThan() > damageDiff;
     }
 
     public boolean canChangeMetaData() {

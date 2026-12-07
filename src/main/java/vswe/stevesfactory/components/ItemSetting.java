@@ -106,7 +106,7 @@ public class ItemSetting extends Setting {
     }
 
     public boolean getDmgLowerSet() {
-        return dmgLowerThan;
+        return dmgLowerSet;
     }
 
     public void setDmgLowerSet(boolean dmgLowerSet) {
@@ -118,8 +118,8 @@ public class ItemSetting extends Setting {
     }
 
     public void setDmgHigherThan(int dmgHigherThan) {
-        
-        this.dmgHigherThan=(item.getMaxDamage() <= dmgHigherSet) ? dmgHigherThan : item.getMaxDamage();
+
+        this.dmgHigherThan=(Math.max(item.getMaxDamage(), dmgHigherThan));
     }
 
     public int getDmgLowerThan() {
@@ -127,8 +127,8 @@ public class ItemSetting extends Setting {
     }
 
     public void setDmgLowerThan(int dmgLowerThan) {
-        
-        this.dmgLowerThan=(0 >= dmgLowerThan) ? dmgLowerThan : 0;
+
+        this.dmgLowerThan= Math.min(0, dmgLowerThan);
     }
 
     @Override
@@ -240,14 +240,14 @@ public class ItemSetting extends Setting {
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
                             && this.getItem().getItemDamage() == other.getItemDamage()
-                            && this.getDmgHigherSet() ? this.getDmgHigherThan() > other.getItemDamage() : false
-                            && this.getDmgLowerSet() ? this.getDmgLowerThan() < other.getItemDamage() : false
+                            && (this.getDmgHigherSet() && this.getDmgHigherThan() > other.getItemDamage())
+                            && (this.getDmgLowerSet() && this.getDmgLowerThan() < other.getItemDamage())
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
                             && this.getItem().getItemDamage() == other.getItemDamage()
-                            && this.getDmgHigherSet() ? this.getDmgHigherThan() > other.getItemDamage() : false
-                            && this.getDmgLowerSet() ? this.getDmgLowerThan() < other.getItemDamage() : false;
+                            && (this.getDmgHigherSet() && this.getDmgHigherThan() > other.getItemDamage())
+                            && (this.getDmgLowerSet() && this.getDmgLowerThan() < other.getItemDamage());
                 case FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem());
                 case MOD_GROUPING:

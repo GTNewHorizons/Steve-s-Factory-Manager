@@ -62,21 +62,21 @@ public class ComponentMenuItem extends ComponentMenuStuff {
 
 
         //TODO Check if needs to be checked if Damage is applicable to item (probably not, since if item doesnt actually have dmg this shouldnt do anyting)
-        checkBoxes.addCheckBox(new CheckBox("Item Damage higher than?",65,57){
-            @Override 
+        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN,65,57){
+            @Override
             public void setValue(boolean val) { getSelectedSetting().setDmgHigherSet(val); }
 
-            @Override 
+            @Override
             public boolean getValue() { return getSelectedSetting().getDmgHigherSet(); }
 
-            @Override 
+            @Override
             public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
         });
 
         numberTextBoxes.addTextBox(dmgHigherThanTextBox = new TextBoxNumber(70,57,5,true){
             @Override
-            public boolean isVisible() { return getSelectedSetting().getSettingHigherSet(); }
-    
+            public boolean isVisible() { return getSelectedSetting().getDmgHigherSet(); }
+
             @Override
             public void onNumberChanged() {
                 getSelectedSetting().setDmgHigherThan(getNumber());
@@ -84,23 +84,23 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
-        checkboxes.addCheckBox(new CheckBox("Item Damage lower than?", 65, 63) {
-            @Override 
+        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_LOWER_THAN, 65, 63) {
+            @Override
             public void setValue(boolean val) { getSelectedSetting().setDmgLowerSet(val); }
 
-            @Override 
+            @Override
             public boolean getValue() { return getSelectedSetting().getDmgLowerSet(); }
 
-            @Override 
+            @Override
             public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
         });
 
         numberTextBoxes.addTextBox(dmgLowerThanTextBox = new TextBoxNumber(70,63, 5, true) {
             @Override
             public boolean isVisible() { return getSelectedSetting().getDmgLowerSet(); }
-    
+
             @Override
-            public void onNumberChanged() { 
+            public void onNumberChanged() {
                 getSelectedSetting().setDmgLowerThan(getNumber());
                 writeServerData(DataTypeHeader.ARITHMETICS);
             }
@@ -133,6 +133,8 @@ public class ComponentMenuItem extends ComponentMenuStuff {
 
     private TextBoxNumber damageValueTextBox;
     private TextBoxNumber amountTextBox;
+    private TextBoxNumber dmgHigherThanTextBox;
+    private TextBoxNumber dmgLowerThanTextBox;
 
     protected ItemSetting getSelectedSetting() {
         return (ItemSetting) selectedSetting;
@@ -227,14 +229,14 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                 }
             }
 
-            if(newSetting.getDmgHigherSet() != setting.getDmgHigherSet() 
+            if(newSetting.getDmgHigherSet() != setting.getDmgHigherSet()
                 || newSetting.getDmgHigherThan() != setting.getDmgHigherThan()
                 || newSetting.getDmgLowerSet() != setting.getDmgLowerSet()
                 || newSetting.getDmgLowerThan() != setting.getDmgLowerThan()) {
-                    setting.setDmgHigherSet(newsetting.getDmgHigherSet());
-                    setting.setDmgHigherThan(newsetting.getDmgHigherThan());
-                    setting.setDmgLowerSet(newsetting.getDmgLowerSet());
-                    setting.setDmgLowerThan(newsetting.getDmgLowerThan());
+                    setting.setDmgHigherSet(newSetting.getDmgHigherSet());
+                    setting.setDmgHigherThan(newSetting.getDmgHigherThan());
+                    setting.setDmgLowerSet(newSetting.getDmgLowerSet());
+                    setting.setDmgLowerThan(newSetting.getDmgLowerThan());
                     writeClientData(container, DataTypeHeader.ARITHMETICS, setting);
             }
         }
@@ -273,7 +275,7 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                     }
                 }
                 break;
-            case ARITHMETICS: 
+            case ARITHMETICS:
                 itemSetting.setDmgHigherSet(dr.readBoolean());
                 itemSetting.setDmgHigherThan(dr.readData(DataBitHelper.MENU_ITEM_META));
                 itemSetting.setDmgLowerSet(dr.readBoolean());

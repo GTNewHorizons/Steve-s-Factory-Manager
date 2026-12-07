@@ -60,23 +60,36 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
-        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN,15,65){
-            @Override
-            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData(); }
+        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN, 15, 65) {
 
             @Override
-            public void setValue(boolean val) { getSelectedSetting().setDurabilityAboveEnabled(val); }
+            public boolean isVisible() {
+                return getSelectedSetting().getFuzzyMode().requiresMetaData();
+            }
 
             @Override
-            public boolean getValue() { return getSelectedSetting().getDurabilityAboveEnabled(); }
+            public void setValue(boolean val) {
+                getSelectedSetting().setDurabilityAboveEnabled(val);
+            }
 
             @Override
-            public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
+            public boolean getValue() {
+                return getSelectedSetting().getDurabilityAboveEnabled();
+            }
+
+            @Override
+            public void onUpdate() {
+                writeServerData(DataTypeHeader.ARITHMETICS);
+            }
         });
 
-        numberTextBoxes.addTextBox(durabilityAboveTextBox = new TextBoxNumber(70,65,5,true){
+        numberTextBoxes.addTextBox(durabilityAboveTextBox = new TextBoxNumber(70, 65, 5, true) {
+
             @Override
-            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData() && getSelectedSetting().getDurabilityAboveEnabled(); }
+            public boolean isVisible() {
+                return getSelectedSetting().getFuzzyMode().requiresMetaData()
+                        && getSelectedSetting().getDurabilityAboveEnabled();
+            }
 
             @Override
             public void onNumberChanged() {
@@ -86,22 +99,35 @@ public class ComponentMenuItem extends ComponentMenuStuff {
         });
 
         checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_LOWER_THAN, 15, 78) {
-            @Override
-            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData(); }
 
             @Override
-            public void setValue(boolean val) { getSelectedSetting().setDurabilityBelow(val); }
+            public boolean isVisible() {
+                return getSelectedSetting().getFuzzyMode().requiresMetaData();
+            }
 
             @Override
-            public boolean getValue() { return getSelectedSetting().getDurabilityBelowSet(); }
+            public void setValue(boolean val) {
+                getSelectedSetting().setDurabilityBelow(val);
+            }
 
             @Override
-            public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
+            public boolean getValue() {
+                return getSelectedSetting().getDurabilityBelowSet();
+            }
+
+            @Override
+            public void onUpdate() {
+                writeServerData(DataTypeHeader.ARITHMETICS);
+            }
         });
 
-        numberTextBoxes.addTextBox(durabilityBelowTextBox = new TextBoxNumber(70,78, 5, true) {
+        numberTextBoxes.addTextBox(durabilityBelowTextBox = new TextBoxNumber(70, 78, 5, true) {
+
             @Override
-            public boolean isVisible() { return getSelectedSetting().getFuzzyMode().requiresMetaData() && getSelectedSetting().getDurabilityBelowSet(); }
+            public boolean isVisible() {
+                return getSelectedSetting().getFuzzyMode().requiresMetaData()
+                        && getSelectedSetting().getDurabilityBelowSet();
+            }
 
             @Override
             public void onNumberChanged() {
@@ -232,15 +258,15 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                 }
             }
 
-            if(newSetting.getDurabilityAboveEnabled() != setting.getDurabilityAboveEnabled()
-                || newSetting.getDurabilityAbove() != setting.getDurabilityAbove()
-                || newSetting.getDurabilityBelowSet() != setting.getDurabilityBelowSet()
-                || newSetting.getDurabilityBelow() != setting.getDurabilityBelow()) {
-                    setting.setDurabilityAboveEnabled(newSetting.getDurabilityAboveEnabled());
-                    setting.setDurabilityAbove(newSetting.getDurabilityAbove());
-                    setting.setDurabilityBelow(newSetting.getDurabilityBelowSet());
-                    setting.setDurabilityBelow(newSetting.getDurabilityBelow());
-                    writeClientData(container, DataTypeHeader.ARITHMETICS, setting);
+            if (newSetting.getDurabilityAboveEnabled() != setting.getDurabilityAboveEnabled()
+                    || newSetting.getDurabilityAbove() != setting.getDurabilityAbove()
+                    || newSetting.getDurabilityBelowSet() != setting.getDurabilityBelowSet()
+                    || newSetting.getDurabilityBelow() != setting.getDurabilityBelow()) {
+                setting.setDurabilityAboveEnabled(newSetting.getDurabilityAboveEnabled());
+                setting.setDurabilityAbove(newSetting.getDurabilityAbove());
+                setting.setDurabilityBelow(newSetting.getDurabilityBelowSet());
+                setting.setDurabilityBelow(newSetting.getDurabilityBelow());
+                writeClientData(container, DataTypeHeader.ARITHMETICS, setting);
             }
         }
     }
@@ -283,7 +309,7 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                 itemSetting.setDurabilityAbove(dr.readData(DataBitHelper.MENU_ITEM_META));
                 itemSetting.setDurabilityBelow(dr.readBoolean());
                 itemSetting.setDurabilityBelow(dr.readData(DataBitHelper.MENU_ITEM_META));
-            break;
+                break;
             default:
                 return;
 

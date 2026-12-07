@@ -118,7 +118,7 @@ public class ItemSetting extends Setting {
 
     public void setDurabilityAbove(int durabilityAbove) {
 
-        this.durabilityAbove= Math.min(item.getMaxDamage(), durabilityAbove);
+        this.durabilityAbove = Math.min(item.getMaxDamage(), durabilityAbove);
     }
 
     public int getDurabilityBelow() {
@@ -219,7 +219,7 @@ public class ItemSetting extends Setting {
         settingTag.setShort(NBT_SETTING_ITEM_DMG, (short) item.getItemDamage());
         settingTag.setByte(NBT_SETTING_FUZZY, (byte) fuzzyMode.ordinal());
         settingTag.setBoolean(NBT_SETTING_DURABILITY_ABOVE_ENABLED, durabilityAboveEnabled);
-        settingTag.setShort(NBT_SETTING_DURABILITY_ABOVE, (short)durabilityAbove);
+        settingTag.setShort(NBT_SETTING_DURABILITY_ABOVE, (short) durabilityAbove);
         settingTag.setBoolean(NBT_SETTING_DURABILITY_BELOW_ENABLED, durabilityBelowEnabled);
         settingTag.setShort(NBT_SETTING_DURABILITY_BELOW, (short) durabilityBelow);
         if (item.getTagCompound() != null) {
@@ -251,13 +251,15 @@ public class ItemSetting extends Setting {
                     // note that this falls through into the precise one, this is on purpose
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet()
+                                    || this.getItem().getItemDamage() == other.getItemDamage())
                             && isDurabilityAbove(other)
                             && isDurabilityBelow(other)
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet()
+                                    || this.getItem().getItemDamage() == other.getItemDamage())
                             && isDurabilityAbove(other)
                             && isDurabilityBelow(other);
                 case FUZZY:
@@ -272,8 +274,8 @@ public class ItemSetting extends Setting {
         }
     }
 
-    //Would it make more sense for it to check by this.getHigherThan() < other.getItemDamage()?
-    //This way feels easier to read by players
+    // Would it make more sense for it to check by this.getHigherThan() < other.getItemDamage()?
+    // This way feels easier to read by players
     private boolean isDurabilityAbove(ItemStack other) {
         if (!this.getDurabilityAboveEnabled()) return true;
         int damageDiff = (other.getMaxDamage() - other.getItemDamage());

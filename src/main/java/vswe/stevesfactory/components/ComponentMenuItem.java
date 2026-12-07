@@ -48,13 +48,61 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             @Override
             public boolean isVisible() {
                 return getSelectedSetting().canChangeMetaData()
-                        && getSelectedSetting().getFuzzyMode().requiresMetaData();
+                        && getSelectedSetting().getFuzzyMode().requiresMetaData()
+                        && !dmgHigherThanTextBox.isVisible()
+                        && !dmgLowerThanTextBox.isVisible();
             }
 
             @Override
             public void onNumberChanged() {
                 getSelectedSetting().getItem().setItemDamage(getNumber());
                 writeServerData(DataTypeHeader.META);
+            }
+        });
+
+
+        //TODO Check if needs to be checked if Damage is applicable to item (probably not, since if item doesnt actually have dmg this shouldnt do anyting)
+        checkBoxes.addCheckBox(new CheckBox("Item Damage higher than?",65,57){
+            @Override 
+            public void setValue(boolean val) { getSelectedSetting().setDmgHigherSet(val); }
+
+            @Override 
+            public boolean getValue() { return getSelectedSetting().getDmgHigherSet(); }
+
+            @Override 
+            public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
+        });
+
+        numberTextBoxes.addTextBox(dmgHigherThanTextBox = new TextBoxNumber(70,57,5,true){
+            @Override
+            public boolean isVisible() { return getSelectedSetting().getSettingHigherSet(); }
+    
+            @Override
+            public void onNumberChanged() {
+                getSelectedSetting().setDmgHigherThan(getNumber());
+                writeServerData(DataTypeHeader.ARITHMETICS);
+            }
+        });
+
+        checkboxes.addCheckBox(new CheckBox("Item Damage lower than?", 65, 63) {
+            @Override 
+            public void setValue(boolean val) { getSelectedSetting().setDmgLowerSet(val); }
+
+            @Override 
+            public boolean getValue() { return getSelectedSetting().getDmgLowerSet(); }
+
+            @Override 
+            public void onUpdate() { writeServerData(DataTypeHeader.ARITHMETICS); }
+        });
+
+        numberTextBoxes.addTextBox(dmgLowerThanTextBox = new TextBoxNumber(70,63, 5, true) {
+            @Override
+            public boolean isVisible() { return getSelectedSetting().getDmgLowerSet(); }
+    
+            @Override
+            public void onNumberChanged() { 
+                getSelectedSetting().setDmgLowerThan(getNumber());
+                writeServerData(DataTypeHeader.ARITHMETICS);
             }
         });
 
@@ -98,6 +146,7 @@ public class ComponentMenuItem extends ComponentMenuStuff {
     @SideOnly(Side.CLIENT)
     @Override
     protected void drawInfoMenuContent(GuiManager gui, int mX, int mY) {
+        //TODO Add dmgHigherThanTextBox and dmgLowerThanTextBox
         if (damageValueTextBox.isVisible()) {
             gui.drawString(Localization.DAMAGE_VALUE.toString(), DMG_VAL_TEXT_X, DMG_VAL_TEXT_Y, 0.7F, 0x404040);
         }
@@ -156,6 +205,8 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             amountTextBox.setNumber(selectedSetting.getAmount());
         }
         damageValueTextBox.setNumber(getSelectedSetting().getItem().getItemDamage());
+        dmgHigherThanTextBox.setNumber(getSelectedSetting().getDmgHigherThan());
+        dmgLowerThanTextBox.setNumber(getSelectedSetting().getDmgLowerThan());
     }
 
     @Override
@@ -174,7 +225,17 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                     setting.getItem().setItemDamage(newSetting.getItem().getItemDamage());
                     writeClientData(container, DataTypeHeader.META, setting);
                 }
+            }
 
+            if(newSetting.getDmgHigherSet() != setting.getDmgHigherSet() 
+                || newSetting.getDmgHigherThan() != setting.getDmgHigherThan()
+                || newSetting.getDmgLowerSet() != setting.getDmgLowerSet()
+                || newSetting.getDmgLowerThan() != setting.getDmgLowerThan()) {
+                    setting.setDmgHigherSet(newsetting.getDmgHigherSet());
+                    setting.setDmgHigherThan(newsetting.getDmgHigherThan());
+                    setting.setDmgLowerSet(newsetting.getDmgLowerSet());
+                    setting.setDmgLowerThan(newsetting.getDmgLowerThan());
+                    writeClientData(container, DataTypeHeader.ARITHMETICS, setting);
             }
         }
     }
@@ -212,6 +273,14 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                     }
                 }
                 break;
+            case ARITHMETICS: 
+                itemSetting.setDmgHigherSet(dr.readBoolean());
+                itemSetting.setDmgHigherThan(dr.readData(DataBitHelper.MENU_ITEM_META));
+                itemSetting.setDmgLowerSet(dr.readBoolean());
+                itemSetting.setDmgLowerThan(dr.readData(DataBitHelper.MENU_ITEM_META));
+            break;
+            default:
+                return;
 
         }
     }
@@ -230,6 +299,15 @@ public class ComponentMenuItem extends ComponentMenuStuff {
                 break;
             case META:
                 dw.writeData(itemSetting.getItem().getItemDamage(), DataBitHelper.MENU_ITEM_META);
+                break;
+            case ARITHMETICS:
+                dw.writeBoolean(itemSetting.getDmgHigherSet());
+                dw.writeData(itemSetting.getDmgHigherThan(), DataBitHelper.MENU_ITEM_META);
+                dw.writeBoolean(itemSetting.getDmgLowerSet());
+                dw.writeData(itemSetting.getDmgLowerThan(), DataBitHelper.MENU_ITEM_META);
+                break;
+            default:
+                return;
         }
     }
 

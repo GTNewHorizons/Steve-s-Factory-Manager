@@ -22,6 +22,12 @@ public class ItemSetting extends Setting {
     private FuzzyMode fuzzyMode;
     private ItemStack item;
 
+    //Settings for Damage HigherLower since they can't be stored directly in the Items NBT
+    public boolean dmgHigherSet = false;
+    private int dmgHigherThan = 0;
+    public boolean dmgLowerSet = false;
+    private int dmgLowerThan = 0;
+
     public ItemSetting(int id) {
         super(id);
     }
@@ -87,12 +93,55 @@ public class ItemSetting extends Setting {
         return item;
     }
 
+    public void setItem(ItemStack item) {
+        this.item = item;
+    }
+
+    public boolean getDmgHigherSet() {
+        return dmgHigherSet;
+    }
+
+    public void setDmgHigherSet(boolean dmgHigherSet) {
+        this.dmgHigherSet = dmgHigherSet;
+    }
+
+    public boolean getDmgLowerSet() {
+        return dmgLowerThan;
+    }
+
+    public void setDmgLowerSet(boolean dmgLowerSet) {
+        this.dmgLowerSet = dmgLowerSet;
+    }
+
+    public int getDmgHigherThan() {
+        return dmgHigherThan;
+    }
+
+    public void setDmgHigherThan(int dmgHigherThan) {
+        
+        this.dmgHigherThan=(item.getMaxDamage() <= dmgHigherSet) ? dmgHigherThan : item.getMaxDamage();
+    }
+
+    public int getDmgLowerThan() {
+        return dmgLowerThan;
+    }
+
+    public void setDmgLowerThan(int dmgLowerThan) {
+        
+        this.dmgLowerThan=(0 >= dmgLowerThan) ? dmgLowerThan : 0;
+    }
+
     @Override
     public void writeData(DataWriter dw) {
         dw.writeData(Item.getIdFromItem(item.getItem()), DataBitHelper.MENU_ITEM_ID);
         dw.writeData(fuzzyMode.ordinal(), DataBitHelper.FUZZY_MODE);
         dw.writeData(item.getItemDamage(), DataBitHelper.MENU_ITEM_META);
         dw.writeNBT(item.getTagCompound());
+
+        dw.writeBoolean(dmgHigherSet);
+        dw.writeData(dmgHigherThan, DataBitHelper.MENU_ITEM_META);
+        dw.writeBoolean(dmgLowerSet);
+        dw.writeData(dmgLowerThan, DataBitHelper.MENU_ITEM_META);
     }
 
     @Override
@@ -102,12 +151,22 @@ public class ItemSetting extends Setting {
         int meta = dr.readData(DataBitHelper.MENU_ITEM_META);
         item = new ItemStack(Item.getItemById(id), 1, meta);
         item.setTagCompound(dr.readNBT());
+
+        dmgHigherSet = dr.readBoolean();
+        dmgHigherThan = dr.readData(DataBitHelper.MENU_ITEM_META);
+        dmgLowerSet = dr.readBoolean();
+        dmgLowerThan = dr.readData(DataBitHelper.MENU_ITEM_META);
     }
 
     @Override
     public void copyFrom(Setting setting) {
         item = ((ItemSetting) setting).getItem().copy();
         fuzzyMode = ((ItemSetting) setting).fuzzyMode;
+
+        dmgHigherSet = ((ItemSetting) setting).getDmgHigherSet();
+        dmgHigherThan = ((ItemSetting) setting).getDmgHigherThan();
+        dmgLowerSet = ((ItemSetting) setting).getDmgLowerSet();
+        dmgLowerThan = ((ItemSetting) setting).getDmgLowerThan();
     }
 
     @Override
@@ -167,10 +226,6 @@ public class ItemSetting extends Setting {
         item = ((ItemStack) obj).copy();
     }
 
-    public void setItem(ItemStack item) {
-        this.item = item;
-    }
-
     public boolean isEqualForCommandExecutor(ItemStack other) {
         if (!isValid() || other == null) {
             return false;
@@ -185,10 +240,14 @@ public class ItemSetting extends Setting {
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
                             && this.getItem().getItemDamage() == other.getItemDamage()
+                            && this.getDmgHigherSet() ? this.getDmgHigherThan() > other.getItemDamage() : false
+                            && this.getDmgLowerSet() ? this.getDmgLowerThan() < other.getItemDamage() : false
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && this.getItem().getItemDamage() == other.getItemDamage();
+                            && this.getItem().getItemDamage() == other.getItemDamage()
+                            && this.getDmgHigherSet() ? this.getDmgHigherThan() > other.getItemDamage() : false
+                            && this.getDmgLowerSet() ? this.getDmgLowerThan() < other.getItemDamage() : false;
                 case FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem());
                 case MOD_GROUPING:

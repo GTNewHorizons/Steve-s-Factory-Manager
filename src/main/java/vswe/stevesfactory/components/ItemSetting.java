@@ -22,10 +22,10 @@ public class ItemSetting extends Setting {
     private FuzzyMode fuzzyMode;
     private ItemStack item;
 
-    public boolean dmgHigherSet = false;
-    private int dmgHigherThan = 0;
-    public boolean dmgLowerSet = false;
-    private int dmgLowerThan = 0;
+    public boolean durabilityAboveEnabled = false;
+    private int durabilityAbove = 0;
+    public boolean durabilityBelowEnabled = false;
+    private int durabilityBelow = 0;
 
     public ItemSetting(int id) {
         super(id);
@@ -96,38 +96,38 @@ public class ItemSetting extends Setting {
         this.item = item;
     }
 
-    public boolean getDmgHigherSet() {
-        return dmgHigherSet;
+    public boolean getDurabilityAboveEnabled() {
+        return durabilityAboveEnabled;
     }
 
-    public void setDmgHigherSet(boolean dmgHigherSet) {
-        this.dmgHigherSet = dmgHigherSet;
+    public void setDurabilityAboveEnabled(boolean durabilityAboveEnabled) {
+        this.durabilityAboveEnabled = durabilityAboveEnabled;
     }
 
-    public boolean getDmgLowerSet() {
-        return dmgLowerSet;
+    public boolean getDurabilityBelowSet() {
+        return durabilityBelowEnabled;
     }
 
-    public void setDmgLowerSet(boolean dmgLowerSet) {
-        this.dmgLowerSet = dmgLowerSet;
+    public void setDurabilityBelow(boolean durabilityBelow) {
+        this.durabilityBelowEnabled = durabilityBelow;
     }
 
-    public int getDmgHigherThan() {
-        return dmgHigherThan;
+    public int getDurabilityAbove() {
+        return durabilityAbove;
     }
 
-    public void setDmgHigherThan(int dmgHigherThan) {
+    public void setDurabilityAbove(int durabilityAbove) {
 
-        this.dmgHigherThan= Math.min(item.getMaxDamage(), dmgHigherThan);
+        this.durabilityAbove= Math.min(item.getMaxDamage(), durabilityAbove);
     }
 
-    public int getDmgLowerThan() {
-        return dmgLowerThan;
+    public int getDurabilityBelow() {
+        return durabilityBelow;
     }
 
-    public void setDmgLowerThan(int dmgLowerThan) {
+    public void setDurabilityBelow(int durabilityBelow) {
 
-        this.dmgLowerThan= Math.max(0, dmgLowerThan);
+        this.durabilityBelow = Math.max(0, durabilityBelow);
     }
 
     @Override
@@ -137,10 +137,10 @@ public class ItemSetting extends Setting {
         dw.writeData(item.getItemDamage(), DataBitHelper.MENU_ITEM_META);
         dw.writeNBT(item.getTagCompound());
 
-        dw.writeBoolean(dmgHigherSet);
-        dw.writeData(dmgHigherThan, DataBitHelper.MENU_ITEM_META);
-        dw.writeBoolean(dmgLowerSet);
-        dw.writeData(dmgLowerThan, DataBitHelper.MENU_ITEM_META);
+        dw.writeBoolean(durabilityAboveEnabled);
+        dw.writeData(durabilityAbove, DataBitHelper.MENU_ITEM_META);
+        dw.writeBoolean(durabilityBelowEnabled);
+        dw.writeData(durabilityBelow, DataBitHelper.MENU_ITEM_META);
     }
 
     @Override
@@ -151,10 +151,10 @@ public class ItemSetting extends Setting {
         item = new ItemStack(Item.getItemById(id), 1, meta);
         item.setTagCompound(dr.readNBT());
 
-        dmgHigherSet = dr.readBoolean();
-        dmgHigherThan = dr.readData(DataBitHelper.MENU_ITEM_META);
-        dmgLowerSet = dr.readBoolean();
-        dmgLowerThan = dr.readData(DataBitHelper.MENU_ITEM_META);
+        durabilityAboveEnabled = dr.readBoolean();
+        durabilityAbove = dr.readData(DataBitHelper.MENU_ITEM_META);
+        durabilityBelowEnabled = dr.readBoolean();
+        durabilityBelow = dr.readData(DataBitHelper.MENU_ITEM_META);
     }
 
     @Override
@@ -162,10 +162,10 @@ public class ItemSetting extends Setting {
         item = ((ItemSetting) setting).getItem().copy();
         fuzzyMode = ((ItemSetting) setting).fuzzyMode;
 
-        dmgHigherSet = ((ItemSetting) setting).getDmgHigherSet();
-        dmgHigherThan = ((ItemSetting) setting).getDmgHigherThan();
-        dmgLowerSet = ((ItemSetting) setting).getDmgLowerSet();
-        dmgLowerThan = ((ItemSetting) setting).getDmgLowerThan();
+        durabilityAboveEnabled = ((ItemSetting) setting).getDurabilityAboveEnabled();
+        durabilityAbove = ((ItemSetting) setting).getDurabilityAbove();
+        durabilityBelowEnabled = ((ItemSetting) setting).getDurabilityBelowSet();
+        durabilityBelow = ((ItemSetting) setting).getDurabilityBelow();
     }
 
     @Override
@@ -179,10 +179,10 @@ public class ItemSetting extends Setting {
     private static final String NBT_SETTING_FUZZY = "FuzzyMode";
     private static final String NBT_SETTING_ITEM_COUNT = "ItemCount";
     private static final String NBT_TAG = "tag"; // must be "tag" to match the vanilla value, see ItemStack.readFromNBT
-    private static final String NBT_SETTING_DAMAGE_HIGHER_SET = "DmgHigherSet";
-    private static final String NBT_SETTING_DAMAGE_HIGHER_THAN = "DmgHigherThan";
-    private static final String NBT_SETTING_DAMAGE_LOWER_SET = "DmgLowerSet";
-    private static final String NBT_SETTING_DAMAGE_LOWER_THAN = "DmgLowerThan";
+    private static final String NBT_SETTING_DURABILITY_ABOVE_ENABLED = "DurabilityAboveEnabled";
+    private static final String NBT_SETTING_DURABILITY_ABOVE = "DurabilityAbove";
+    private static final String NBT_SETTING_DURABILITY_BELOW_ENABLED = "DurabilityBelowEnabled";
+    private static final String NBT_SETTING_DURABILITY_BELOW = "DurabilityBelow";
 
     @Override
     public void load(NBTTagCompound settingTag) {
@@ -204,10 +204,10 @@ public class ItemSetting extends Setting {
             item.setTagCompound(null);
         }
 
-        dmgHigherSet = settingTag.getBoolean(NBT_SETTING_DAMAGE_HIGHER_SET);
-        dmgHigherThan = settingTag.getShort(NBT_SETTING_DAMAGE_HIGHER_THAN);
-        dmgLowerSet = settingTag.getBoolean(NBT_SETTING_DAMAGE_LOWER_SET);
-        dmgLowerThan = settingTag.getShort(NBT_SETTING_DAMAGE_LOWER_THAN);
+        durabilityAboveEnabled = settingTag.getBoolean(NBT_SETTING_DURABILITY_ABOVE_ENABLED);
+        durabilityAbove = settingTag.getShort(NBT_SETTING_DURABILITY_ABOVE);
+        durabilityBelowEnabled = settingTag.getBoolean(NBT_SETTING_DURABILITY_BELOW_ENABLED);
+        durabilityBelow = settingTag.getShort(NBT_SETTING_DURABILITY_BELOW);
 
         if (HAS_ADDONS) this.item = ADDONS_HOOKS.fixLoadingStack(this.item);
     }
@@ -218,10 +218,10 @@ public class ItemSetting extends Setting {
         settingTag.setShort(NBT_SETTING_ITEM_COUNT, (short) item.stackSize);
         settingTag.setShort(NBT_SETTING_ITEM_DMG, (short) item.getItemDamage());
         settingTag.setByte(NBT_SETTING_FUZZY, (byte) fuzzyMode.ordinal());
-        settingTag.setBoolean(NBT_SETTING_DAMAGE_HIGHER_SET, dmgHigherSet);
-        settingTag.setShort(NBT_SETTING_DAMAGE_HIGHER_THAN, (short)dmgHigherThan);
-        settingTag.setBoolean(NBT_SETTING_DAMAGE_LOWER_SET, dmgLowerSet);
-        settingTag.setShort(NBT_SETTING_DAMAGE_LOWER_THAN, (short)dmgLowerThan);
+        settingTag.setBoolean(NBT_SETTING_DURABILITY_ABOVE_ENABLED, durabilityAboveEnabled);
+        settingTag.setShort(NBT_SETTING_DURABILITY_ABOVE, (short)durabilityAbove);
+        settingTag.setBoolean(NBT_SETTING_DURABILITY_BELOW_ENABLED, durabilityBelowEnabled);
+        settingTag.setShort(NBT_SETTING_DURABILITY_BELOW, (short) durabilityBelow);
         if (item.getTagCompound() != null) {
             settingTag.setTag(NBT_TAG, item.getTagCompound());
         }
@@ -251,15 +251,15 @@ public class ItemSetting extends Setting {
                     // note that this falls through into the precise one, this is on purpose
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDmgHigherSet() || this.getDmgLowerSet() || this.getItem().getItemDamage() == other.getItemDamage())
-                            && checkHigherThanDamage(other)
-                            && checkLowerThanDamage(other)
+                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && isDurabilityAbove(other)
+                            && isDurabilityBelow(other)
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDmgHigherSet() || this.getDmgLowerSet() || this.getItem().getItemDamage() == other.getItemDamage())
-                            && checkHigherThanDamage(other)
-                            && checkLowerThanDamage(other);
+                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet() || this.getItem().getItemDamage() == other.getItemDamage())
+                            && isDurabilityAbove(other)
+                            && isDurabilityBelow(other);
                 case FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem());
                 case MOD_GROUPING:
@@ -274,18 +274,18 @@ public class ItemSetting extends Setting {
 
     //Would it make more sense for it to check by this.getHigherThan() < other.getItemDamage()?
     //This way feels easier to read by players
-    private boolean checkHigherThanDamage(ItemStack other) {
-        if (!this.getDmgHigherSet()) return true;
+    private boolean isDurabilityAbove(ItemStack other) {
+        if (!this.getDurabilityAboveEnabled()) return true;
         int damageDiff = (other.getMaxDamage() - other.getItemDamage());
 
-        return this.getDmgHigherThan() < damageDiff;
+        return this.getDurabilityAbove() < damageDiff;
     }
 
-    private boolean checkLowerThanDamage(ItemStack other) {
-        if (!this.getDmgLowerSet()) return true;
+    private boolean isDurabilityBelow(ItemStack other) {
+        if (!this.getDurabilityBelowSet()) return true;
         int damageDiff = (other.getMaxDamage() - other.getItemDamage());
 
-        return this.getDmgLowerThan() > damageDiff;
+        return this.getDurabilityBelow() > damageDiff;
     }
 
     public boolean canChangeMetaData() {

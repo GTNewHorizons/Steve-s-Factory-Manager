@@ -60,7 +60,7 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
-        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_HIGHER_THAN, 15, 65) {
+        checkBoxes.addCheckBox(new CheckBox(Localization.DURABILITY_HIGHER_THAN, 15, 65) {
 
             @Override
             public boolean isVisible() {
@@ -98,7 +98,7 @@ public class ComponentMenuItem extends ComponentMenuStuff {
             }
         });
 
-        checkBoxes.addCheckBox(new CheckBox(Localization.DAMAGE_LOWER_THAN, 15, 78) {
+        checkBoxes.addCheckBox(new CheckBox(Localization.DURABILITY_LOWER_THAN, 15, 78) {
 
             @Override
             public boolean isVisible() {

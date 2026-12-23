@@ -732,7 +732,8 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
                                 selected = component.getConnection(selected.getConnectionId());
                                 reversed = true;
                             }
-                            if (selected.getNodes().size() < MAX_NODES && selected.getSelectedNode() == null) {
+                            if (selected != null && selected.getNodes().size() < MAX_NODES
+                                    && selected.getSelectedNode() == null) {
                                 int id = reversed ? selected.getNodes().size() : 0;
                                 selected.addAndSelectNode(mX, mY, id);
                                 component.sendConnectionNode(connectionId, id, false, true, mX, mY);

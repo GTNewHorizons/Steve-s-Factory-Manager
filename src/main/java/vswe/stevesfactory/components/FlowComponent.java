@@ -156,6 +156,7 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
     private List<FlowComponent> childrenInputNodes;
     private List<FlowComponent> childrenOutputNodes;
     private boolean isInventoryListDirty = true;
+    private boolean isSnapshot;
 
     public int getCurrentInterval() {
         return currentInterval;
@@ -1288,6 +1289,13 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
         return copy;
     }
 
+    /** Creates a copy used to track what has been sent to a client. It never changes the children of its parent. */
+    public FlowComponent createSnapshot() {
+        FlowComponent snapshot = copy();
+        snapshot.isSnapshot = true;
+        return snapshot;
+    }
+
     private void writeConnectionData(DataWriter dw, int i, boolean target, int targetComponent, int targetConnection) {
         dw.writeBoolean(false);
         dw.writeData(i, DataBitHelper.CONNECTION_ID);
@@ -1760,6 +1768,11 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
     }
 
     public void setParent(FlowComponent parent) {
+        if (isSnapshot) {
+            this.parent = parent;
+            return;
+        }
+
         if (this.parent != null) {
             if (getConnectionSet() == ConnectionSet.INPUT_NODE || getConnectionSet() == ConnectionSet.OUTPUT_NODE) {
                 this.parent.childrenInputNodes.remove(this);

@@ -156,6 +156,7 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
     private List<FlowComponent> childrenInputNodes;
     private List<FlowComponent> childrenOutputNodes;
     private boolean isInventoryListDirty = true;
+    private boolean isSnapshot;
 
     public int getCurrentInterval() {
         return currentInterval;
@@ -732,7 +733,8 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
                                 selected = component.getConnection(selected.getConnectionId());
                                 reversed = true;
                             }
-                            if (selected.getNodes().size() < MAX_NODES && selected.getSelectedNode() == null) {
+                            if (selected != null && selected.getNodes().size() < MAX_NODES
+                                    && selected.getSelectedNode() == null) {
                                 int id = reversed ? selected.getNodes().size() : 0;
                                 selected.addAndSelectNode(mX, mY, id);
                                 component.sendConnectionNode(connectionId, id, false, true, mX, mY);
@@ -1198,7 +1200,11 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
                     connection = null;
                 }
 
-                connections.put(connectionId, connection);
+                // on the client, a connection can arrive before the component it targets
+                if (connection == null || manager.getWorldObj().isRemote
+                        || isValidConnection(connectionId, connection)) {
+                    connections.put(connectionId, connection);
+                }
             } else if (connections.get(connectionId) != null) {
                 Connection connection = connections.get(connectionId);
 
@@ -1281,6 +1287,13 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
         }
 
         return copy;
+    }
+
+    /** Creates a copy used to track what has been sent to a client. It never changes the children of its parent. */
+    public FlowComponent createSnapshot() {
+        FlowComponent snapshot = copy();
+        snapshot.isSnapshot = true;
+        return snapshot;
     }
 
     private void writeConnectionData(DataWriter dw, int i, boolean target, int targetComponent, int targetConnection) {
@@ -1720,6 +1733,24 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
         connections.put(i, connection);
     }
 
+    private boolean isValidConnection(int id, Connection connection) {
+        List<FlowComponent> items = manager.getFlowItems();
+        int targetId = connection.getComponentId();
+        return hasConnectionId(id) && targetId >= 0
+                && targetId < items.size()
+                && items.get(targetId).hasConnectionId(connection.getConnectionId());
+    }
+
+    private boolean hasConnectionId(int id) {
+        return id >= 0 && id < connectionSet.getConnections().length;
+    }
+
+    /** Must be called after all components have been loaded, since connections can target later components. */
+    public void removeInvalidConnections() {
+        connections.entrySet()
+                .removeIf(entry -> entry.getValue() == null || !isValidConnection(entry.getKey(), entry.getValue()));
+    }
+
     public void clearConnections() {
         connections.clear();
     }
@@ -1737,6 +1768,11 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
     }
 
     public void setParent(FlowComponent parent) {
+        if (isSnapshot) {
+            this.parent = parent;
+            return;
+        }
+
         if (this.parent != null) {
             if (getConnectionSet() == ConnectionSet.INPUT_NODE || getConnectionSet() == ConnectionSet.OUTPUT_NODE) {
                 this.parent.childrenInputNodes.remove(this);

@@ -890,6 +890,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
 
         for (FlowComponent item : items) {
+            item.removeInvalidConnections();
             item.linkParentAfterLoad();
         }
 

@@ -1198,7 +1198,11 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
                     connection = null;
                 }
 
-                connections.put(connectionId, connection);
+                // on the client, a connection can arrive before the component it targets
+                if (connection == null || manager.getWorldObj().isRemote
+                        || isValidConnection(connectionId, connection)) {
+                    connections.put(connectionId, connection);
+                }
             } else if (connections.get(connectionId) != null) {
                 Connection connection = connections.get(connectionId);
 
@@ -1718,6 +1722,24 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
 
     public void setConnection(int i, Connection connection) {
         connections.put(i, connection);
+    }
+
+    private boolean isValidConnection(int id, Connection connection) {
+        List<FlowComponent> items = manager.getFlowItems();
+        int targetId = connection.getComponentId();
+        return hasConnectionId(id) && targetId >= 0
+                && targetId < items.size()
+                && items.get(targetId).hasConnectionId(connection.getConnectionId());
+    }
+
+    private boolean hasConnectionId(int id) {
+        return id >= 0 && id < connectionSet.getConnections().length;
+    }
+
+    /** Must be called after all components have been loaded, since connections can target later components. */
+    public void removeInvalidConnections() {
+        connections.entrySet()
+                .removeIf(entry -> entry.getValue() == null || !isValidConnection(entry.getKey(), entry.getValue()));
     }
 
     public void clearConnections() {

@@ -63,7 +63,7 @@ public class ContainerManager extends ContainerBase {
             for (int i = 0; i < manager.getFlowItems().size(); i++) {
                 if (i >= oldComponents.size()) {
                     PacketHandler.sendNewFlowComponent(this, manager.getFlowItems().get(i));
-                    oldComponents.add(manager.getFlowItems().get(i).copy());
+                    oldComponents.add(manager.getFlowItems().get(i).createSnapshot());
                 } else {
                     oldComponents.get(i).refreshData(this, manager.getFlowItems().get(i));
                 }
@@ -103,7 +103,7 @@ public class ContainerManager extends ContainerBase {
         PacketHandler.sendAllData(this, player, manager);
         oldComponents = new ArrayList<FlowComponent>();
         for (FlowComponent component : manager.getFlowItems()) {
-            oldComponents.add(component.copy());
+            oldComponents.add(component.createSnapshot());
         }
         manager.updateInventories();
         oldInventories = new ArrayList<WorldCoordinate>();

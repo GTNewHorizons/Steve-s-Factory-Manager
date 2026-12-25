@@ -484,7 +484,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         updateFirst();
 
         for (ConnectionBlock inventory : inventories) {
-            if (inventory.getTileEntity().isInvalid()) {
+            if (inventory.isOutdated()) {
                 updateInventories();
                 break;
             }

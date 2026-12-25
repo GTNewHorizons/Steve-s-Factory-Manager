@@ -1,6 +1,7 @@
 package vswe.stevesfactory.components;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -84,6 +85,9 @@ public class CraftingBufferElement implements IItemBufferElement, IItemBufferSub
         TileEntityManager manager = craftingMenu.getParent().getManager();
         List<SlotInventoryHolder> inventories = CommandExecutor
                 .getContainers(manager, scrapMenu, ConnectionBlockType.INVENTORY);
+        if (inventories == null) {
+            inventories = Collections.emptyList();
+        }
 
         for (SlotInventoryHolder inventoryHolder : inventories) {
             IInventory inventory = inventoryHolder.getInventory();

@@ -39,13 +39,20 @@ public class ConnectionBlock implements IContainerSelection {
                         || types.contains(ConnectionBlockType.EMITTER)));
     }
 
+    /**
+     * Whether a command can use this block as the given type. No type only selects the block, while receivers, nodes
+     * and block detectors only read their stored state. Every other type needs the tile entity to be available.
+     */
     public boolean isOfType(ConnectionBlockType type) {
-        return isOfType(this.types, type);
+        return isOfType(this.types, type) && (type == null || type == ConnectionBlockType.RECEIVER
+                || type == ConnectionBlockType.NODE
+                || type == ConnectionBlockType.BUD
+                || isAvailable());
     }
 
     public boolean isOfAnyType(EnumSet<ConnectionBlockType> types) {
         for (ConnectionBlockType type : types) {
-            if (isOfType(type)) {
+            if (isOfType(this.types, type)) {
                 return true;
             }
         }
@@ -55,6 +62,31 @@ public class ConnectionBlock implements IContainerSelection {
 
     public TileEntity getTileEntity() {
         return tileEntity;
+    }
+
+    /**
+     * Whether the world currently has this tile entity at its position.
+     */
+    public boolean isAvailable() {
+        return isLoaded() && isCurrent();
+    }
+
+    /**
+     * Whether the world has something else at the position of this tile entity.
+     */
+    public boolean isOutdated() {
+        return isLoaded() && !isCurrent();
+    }
+
+    private boolean isLoaded() {
+        return tileEntity.getWorldObj().blockExists(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
+    }
+
+    private boolean isCurrent() {
+        TileEntity current = tileEntity.getWorldObj()
+                .getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
+        return current == tileEntity || current instanceof TileEntityCluster
+                && ((TileEntityCluster) current).getElements().contains(tileEntity);
     }
 
     public void setId(int id) {

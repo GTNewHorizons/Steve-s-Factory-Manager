@@ -48,7 +48,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
     }
 
     public void updateData() {
-        if (worldObj != null) {
+        if (worldObj != null && worldObj.blockExists(xCoord, yCoord, zCoord)) {
             data = new int[data.length];
             for (int i = 0; i < data.length; i++) {
                 ForgeDirection direction = ForgeDirection.VALID_DIRECTIONS[i];

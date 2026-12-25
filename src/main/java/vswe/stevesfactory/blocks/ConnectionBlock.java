@@ -40,12 +40,13 @@ public class ConnectionBlock implements IContainerSelection {
     }
 
     /**
-     * Whether a command can use this block as the given type. No type only selects the block, while receivers and nodes
-     * only read the stored redstone state. Every other type needs the tile entity to be available.
+     * Whether a command can use this block as the given type. No type only selects the block, while receivers, nodes
+     * and block detectors only read their stored state. Every other type needs the tile entity to be available.
      */
     public boolean isOfType(ConnectionBlockType type) {
         return isOfType(this.types, type) && (type == null || type == ConnectionBlockType.RECEIVER
                 || type == ConnectionBlockType.NODE
+                || type == ConnectionBlockType.BUD
                 || isAvailable());
     }
 

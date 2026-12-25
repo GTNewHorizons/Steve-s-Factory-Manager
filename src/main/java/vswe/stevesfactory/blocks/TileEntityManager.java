@@ -483,10 +483,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     public void activateTrigger(FlowComponent component, EnumSet<ConnectionOption> validTriggerOutputs) {
         updateFirst();
 
-        for (ConnectionBlock inventory : inventories) {
-            if (inventory.isOutdated()) {
-                updateInventories();
-                break;
+        // only the manager that is in the world updates its list
+        if (worldObj.blockExists(xCoord, yCoord, zCoord) && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this) {
+            for (ConnectionBlock inventory : inventories) {
+                if (inventory.isOutdated()) {
+                    updateInventories();
+                    break;
+                }
             }
         }
 

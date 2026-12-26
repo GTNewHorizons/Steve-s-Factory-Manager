@@ -344,7 +344,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
         }
         if (pendingConnections != null) {
-            return !firstInventoryUpdate;
+            return false;
         }
 
         inventories.clear();
@@ -676,7 +676,12 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
 
         if (isLoaded()) {
-            updateFirst();
+            // Notifications may use the previous order while the first scheduled command still needs a full scan.
+            if (pendingConnections == null || validTriggerOutputs.contains(ConnectionOption.INTERVAL)
+                    || (component.getConnectionSet() != ConnectionSet.REDSTONE
+                            && component.getConnectionSet() != ConnectionSet.BUD)) {
+                updateFirst();
+            }
             for (ConnectionBlock inventory : inventories) {
                 if (inventory.isOutdated()) {
                     updateInventories();

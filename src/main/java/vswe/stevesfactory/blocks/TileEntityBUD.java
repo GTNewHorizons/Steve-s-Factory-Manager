@@ -17,6 +17,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
     @Override
     public void added(TileEntityManager owner) {
+        managerList.removeIf(manager -> !manager.isInWorld());
         if (!managerList.contains(owner)) {
             managerList.add(owner);
         }
@@ -30,7 +31,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
     public void onTrigger() {
         updateData();
 
-        // a flow can change the list
+        // work on a copy of the list
         List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);

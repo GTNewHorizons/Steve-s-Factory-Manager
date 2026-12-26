@@ -21,6 +21,9 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkCoordIntPair;
 
+import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.Table;
+
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import vswe.stevesfactory.Localization;
@@ -255,6 +258,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     private boolean firstUpdate = true;
     private final Set<ChunkCoordIntPair> unloadedConnections = new HashSet<ChunkCoordIntPair>();
     private List<ConnectionBlock> pendingConnections;
+    private boolean canRestoreInventoryOrder;
     private final BitSet checkedListeners = new BitSet();
 
     public void updateInventories() {
@@ -338,11 +342,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
         // A partial scan can register listeners, but must not renumber the saved selections.
         pendingConnections = unloadedConnections.isEmpty() ? null : connected;
+        canRestoreInventoryOrder = pendingConnections != null && firstInventoryUpdate;
         for (ConnectionBlock connection : connected) {
             if (connection.getTileEntity() instanceof ISystemListener) {
                 ((ISystemListener) connection.getTileEntity()).added(this);
             }
         }
+        canRestoreInventoryOrder = false;
         if (pendingConnections != null) {
             return false;
         }
@@ -551,7 +557,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
             if (previous.xCoord == xCoord && previous.yCoord == yCoord && previous.zCoord == zCoord) {
                 managers.remove(i);
-                if (pendingConnections != null && firstInventoryUpdate && !previous.isInvalid()) {
+                if (canRestoreInventoryOrder && !previous.firstInventoryUpdate && !previous.isInvalid()) {
+                    canRestoreInventoryOrder = false;
                     restoreInventoryOrder(previous);
                 }
             }
@@ -559,31 +566,34 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         managers.add(this);
     }
 
-    /** Keep unloaded slots in place only if every loaded block agrees with the previous order. */
+    /** Equally distant blocks can be visited in a different order when only part of the network is loaded. */
     private void restoreInventoryOrder(TileEntityManager previous) {
+        Table<Class<?>, WorldCoordinate, ConnectionBlock> current = HashBasedTable.create();
+        for (ConnectionBlock connection : pendingConnections) {
+            TileEntity tile = connection.getTileEntity();
+            WorldCoordinate position = new WorldCoordinate(tile.xCoord, tile.yCoord, tile.zCoord);
+            if (current.put(tile.getClass(), position, connection) != null) {
+                return;
+            }
+        }
+
         List<ConnectionBlock> restored = new ArrayList<ConnectionBlock>(previous.inventories.size());
-        int index = 0;
         for (ConnectionBlock connection : previous.inventories) {
             TileEntity tile = connection.getTileEntity();
             if (!worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
                 restored.add(new ConnectionBlock(connection));
                 continue;
             }
-            if (index >= pendingConnections.size()) {
+            WorldCoordinate position = new WorldCoordinate(tile.xCoord, tile.yCoord, tile.zCoord);
+            ConnectionBlock loaded = current.remove(tile.getClass(), position);
+            if (loaded == null) {
                 return;
             }
-            ConnectionBlock current = pendingConnections.get(index++);
-            TileEntity loaded = current.getTileEntity();
-            if (loaded.xCoord != tile.xCoord || loaded.yCoord != tile.yCoord
-                    || loaded.zCoord != tile.zCoord
-                    || loaded.getClass() != tile.getClass()) {
-                return;
-            }
-            ConnectionBlock slot = new ConnectionBlock(current);
+            ConnectionBlock slot = new ConnectionBlock(loaded);
             slot.setId(connection.getId());
             restored.add(slot);
         }
-        if (index != pendingConnections.size()) {
+        if (!current.isEmpty()) {
             return;
         }
 

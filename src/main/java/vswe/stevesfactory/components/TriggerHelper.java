@@ -71,11 +71,13 @@ public abstract class TriggerHelper {
     protected boolean isPulseReceived(FlowComponent component, List<SlotInventoryHolder> containers,
             ITriggerNode trigger, boolean high) {
         boolean requiresAll = trigger != null;
+        boolean foundTrigger = false;
         for (SlotInventoryHolder container : containers) {
             ITriggerNode input = container.getTrigger();
 
             boolean flag;
-            if (input.equals(trigger) || !requiresAll) {
+            if (input == trigger || !requiresAll) {
+                foundTrigger = true;
                 flag = isPulseReceived(component, input.getData(), input.getOldData(), high);
             } else {
                 flag = isTriggerPowered(component, input.getData(), high);
@@ -90,7 +92,7 @@ public abstract class TriggerHelper {
             }
         }
 
-        return requiresAll;
+        return requiresAll && foundTrigger;
     }
 
     protected boolean isSpecialPulseReceived(FlowComponent component, boolean high) {

@@ -447,6 +447,12 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 for (FlowComponent item : items) {
 
                     if (item.getType() == ComponentType.TRIGGER) {
+                        // these also react between intervals, so their blocks have to know this manager
+                        if (item.getConnectionSet() == ConnectionSet.REDSTONE
+                                || item.getConnectionSet() == ConnectionSet.BUD) {
+                            refreshInventories();
+                        }
+
                         ComponentMenuInterval componentMenuInterval = (ComponentMenuInterval) item.getMenus()
                                 .get(TriggerHelper.TRIGGER_INTERVAL_ID);
                         int interval = componentMenuInterval.getInterval();
@@ -480,18 +486,24 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
     }
 
-    public void activateTrigger(FlowComponent component, EnumSet<ConnectionOption> validTriggerOutputs) {
+    private void refreshInventories() {
         updateFirst();
 
-        // only the manager that is in the world updates its list
-        if (worldObj.blockExists(xCoord, yCoord, zCoord) && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this) {
-            for (ConnectionBlock inventory : inventories) {
-                if (inventory.isOutdated()) {
-                    updateInventories();
-                    break;
-                }
+        for (ConnectionBlock inventory : inventories) {
+            if (inventory.isOutdated()) {
+                updateInventories();
+                break;
             }
         }
+    }
+
+    public void activateTrigger(FlowComponent component, EnumSet<ConnectionOption> validTriggerOutputs) {
+        // only the manager that is in the world runs its flow
+        if (!worldObj.blockExists(xCoord, yCoord, zCoord) || worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) {
+            return;
+        }
+
+        refreshInventories();
 
         if (HAS_ADDONS) ADDONS_HOOKS.executeTriggerCommand(this, component, validTriggerOutputs);
         else new CommandExecutor(this).executeTriggerCommand(component, validTriggerOutputs);

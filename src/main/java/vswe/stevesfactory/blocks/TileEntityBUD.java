@@ -19,7 +19,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
     @Override
     public void added(TileEntityManager owner) {
-        managerList.removeIf(TileEntityManager::isOutdated);
+        managerList.removeIf(owner::isReplacementOf);
         if (!managerList.contains(owner)) {
             managerList.add(owner);
         }

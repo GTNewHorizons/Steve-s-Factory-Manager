@@ -1,6 +1,7 @@
 package vswe.stevesfactory.blocks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -18,7 +19,7 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
 
     @Override
     public void added(TileEntityManager owner) {
-        managerList.removeIf(TileEntityManager::isOutdated);
+        managerList.removeIf(owner::isReplacementOf);
         if (!managerList.contains(owner)) {
             managerList.add(owner);
         }
@@ -41,7 +42,9 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
         }
 
         // work on a copy of the list
-        List<TileEntityManager> managers = TileEntityManager.getCurrentManagers(managerList, ConnectionSet.REDSTONE);
+        List<TileEntityManager> managers = Arrays.equals(isPowered, oldPowered)
+                ? new ArrayList<TileEntityManager>(managerList)
+                : TileEntityManager.getCurrentManagers(managerList, ConnectionSet.REDSTONE);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);
             if (managerList.contains(manager)) {

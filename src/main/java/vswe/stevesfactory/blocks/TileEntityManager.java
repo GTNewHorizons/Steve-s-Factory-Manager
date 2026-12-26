@@ -453,8 +453,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             // these also react between intervals, so their blocks have to know this manager
             if (firstUpdate || timer >= 20) {
                 firstUpdate = false;
-                refreshTriggers(ConnectionSet.REDSTONE);
-                refreshTriggers(ConnectionSet.BUD);
+                refreshTriggers(ConnectionSet.REDSTONE, false);
+                refreshTriggers(ConnectionSet.BUD, false);
             }
 
             if (timer >= 20) {
@@ -475,8 +475,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
                             EnumSet<ConnectionOption> valid = EnumSet.of(ConnectionOption.INTERVAL);
                             if (item.getConnectionSet() == ConnectionSet.REDSTONE) {
+                                refreshTriggers(ConnectionSet.REDSTONE, true);
                                 redstoneTrigger.onTrigger(item, valid);
                             } else if (item.getConnectionSet() == ConnectionSet.BUD) {
+                                refreshTriggers(ConnectionSet.BUD, true);
                                 budTrigger.onTrigger(item, valid);
                             }
                             activateTrigger(item, valid);
@@ -513,6 +515,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
      */
     boolean isOutdated() {
         return isInvalid() || isLoaded() && worldObj.getTileEntity(xCoord, yCoord, zCoord) != this;
+    }
+
+    boolean isReplacementOf(TileEntityManager manager) {
+        return manager != this && manager.xCoord == xCoord && manager.yCoord == yCoord && manager.zCoord == zCoord;
     }
 
     /**
@@ -579,14 +585,16 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     /**
-     * Updates the connected blocks if triggers of the given type need it. Waits until all of them are loaded.
+     * Updates the connected blocks if triggers of the given type need it.
+     *
+     * @param loadChunks whether to continue if not all of them are loaded
      */
-    private void refreshTriggers(ConnectionSet trigger) {
+    private void refreshTriggers(ConnectionSet trigger, boolean loadChunks) {
         if (firstCommandExecution) {
-            if (hasTrigger(trigger) && isLoaded() && areConnectionsLoaded()) {
+            if (hasTrigger(trigger) && isLoaded() && (loadChunks || areConnectionsLoaded())) {
                 updateFirst();
             }
-        } else if (isSelectionOutdated(trigger) && isLoaded() && areConnectionsLoaded()) {
+        } else if (isSelectionOutdated(trigger) && isLoaded() && (loadChunks || areConnectionsLoaded())) {
             updateInventories();
         }
     }
@@ -660,7 +668,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     public void triggerRedstone(TileEntityInput inputTrigger) {
         // there is no pulse without a change
         if (!Arrays.equals(inputTrigger.getData(), inputTrigger.getOldData())) {
-            refreshTriggers(ConnectionSet.REDSTONE);
+            refreshTriggers(ConnectionSet.REDSTONE, false);
         }
 
         for (FlowComponent item : items) {
@@ -875,7 +883,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void triggerBUD(TileEntityBUD tileEntityBUD) {
-        refreshTriggers(ConnectionSet.BUD);
+        refreshTriggers(ConnectionSet.BUD, false);
 
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.BUD) {
@@ -1071,6 +1079,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             variables[i].readFromNBT(variableTag);
         }
 
+        updateVariables();
     }
 
     public void writeContentToNBT(NBTTagCompound nbtTagCompound, boolean pickup) {

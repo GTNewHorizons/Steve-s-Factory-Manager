@@ -64,6 +64,14 @@ public class ItemSetting extends Setting {
 
         fuzzyMode = FuzzyMode.PRECISE;
         item = null;
+        resetDurabilityFilter();
+    }
+
+    private void resetDurabilityFilter() {
+        durabilityAboveEnabled = false;
+        durabilityAbove = 0;
+        durabilityBelowEnabled = false;
+        durabilityBelow = 0;
     }
 
     @Override
@@ -97,6 +105,7 @@ public class ItemSetting extends Setting {
 
     public void setItem(ItemStack item) {
         this.item = item;
+        resetDurabilityFilter();
     }
 
     public boolean getDurabilityAboveEnabled() {
@@ -120,9 +129,7 @@ public class ItemSetting extends Setting {
     }
 
     public void setDurabilityAbove(int durabilityAbove) {
-
-        // items without durability compare the damage value itself, so there is no max durability to cap at
-        int max = item.getMaxDamage() > 0 ? item.getMaxDamage() : MAX_FILTER_VALUE;
+        int max = item != null && item.getMaxDamage() > 0 ? item.getMaxDamage() : MAX_FILTER_VALUE;
         this.durabilityAbove = Math.min(max, durabilityAbove);
     }
 
@@ -131,7 +138,6 @@ public class ItemSetting extends Setting {
     }
 
     public void setDurabilityBelow(int durabilityBelow) {
-
         this.durabilityBelow = Math.max(0, Math.min(MAX_FILTER_VALUE, durabilityBelow));
     }
 
@@ -241,6 +247,7 @@ public class ItemSetting extends Setting {
     @Override
     public void setContent(Object obj) {
         item = ((ItemStack) obj).copy();
+        resetDurabilityFilter();
     }
 
     public boolean isEqualForCommandExecutor(ItemStack other) {

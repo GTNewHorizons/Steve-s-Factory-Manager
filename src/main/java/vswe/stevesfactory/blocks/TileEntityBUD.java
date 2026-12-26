@@ -9,6 +9,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import vswe.stevesfactory.components.ConnectionSet;
+
 public class TileEntityBUD extends TileEntityClusterElement implements ISystemListener, ITriggerNode {
 
     private List<TileEntityManager> managerList = new ArrayList<TileEntityManager>();
@@ -17,9 +19,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
     @Override
     public void added(TileEntityManager owner) {
-        if (!managerList.contains(owner)) {
-            managerList.add(owner);
-        }
+        owner.register(managerList);
     }
 
     @Override
@@ -30,8 +30,13 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
     public void onTrigger() {
         updateData();
 
-        for (int i = managerList.size() - 1; i >= 0; i--) {
-            managerList.get(i).triggerBUD(this);
+        // work on a copy of the list
+        List<TileEntityManager> managers = TileEntityManager.getCurrentManagers(managerList, ConnectionSet.BUD);
+        for (int i = managers.size() - 1; i >= 0; i--) {
+            TileEntityManager manager = managers.get(i);
+            if (managerList.contains(manager)) {
+                manager.triggerBUD(this);
+            }
         }
 
         makeOld();
@@ -78,7 +83,9 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
             NBTTagCompound sideTag = sidesTag.getCompoundTagAt(i);
 
-            oldData[i] = data[i] = sideTag.getShort(NBT_DATA);
+            // older versions saved a short
+            oldData[i] = data[i] = sideTag.hasKey(NBT_DATA, 2) ? sideTag.getShort(NBT_DATA) & 0xFFFF
+                    : sideTag.getInteger(NBT_DATA);
         }
     }
 
@@ -90,7 +97,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
         for (int i = 0; i < data.length; i++) {
             NBTTagCompound sideTag = new NBTTagCompound();
 
-            sideTag.setShort(NBT_DATA, (short) data[i]);
+            sideTag.setInteger(NBT_DATA, data[i]);
 
             sidesTag.appendTag(sideTag);
         }

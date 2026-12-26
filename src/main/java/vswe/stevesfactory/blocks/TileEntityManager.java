@@ -710,12 +710,15 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             if (item.getType() == ComponentType.TRIGGER && (item.getConnectionSet() == ConnectionSet.REDSTONE
                     || item.getConnectionSet() == ConnectionSet.BUD)) {
                 refreshSelected(item);
+                if (checkedListeners.nextClearBit(0) >= inventories.size()) {
+                    break;
+                }
             }
         }
     }
 
     private void connectTriggers() {
-        if ((!firstUpdate && !firstCommandExecution && unloadedConnections.isEmpty()) || !isLoaded() || isOutdated()) {
+        if ((!firstUpdate && !firstInventoryUpdate && unloadedConnections.isEmpty()) || !isLoaded() || isOutdated()) {
             return;
         }
 
@@ -726,7 +729,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         firstUpdate = false;
         if (updateInventories(false)) {
             updateVariables();
-            firstCommandExecution = false;
         }
     }
 
@@ -768,7 +770,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
         if (isLoaded()) {
             // Notifications may use the previous order while the first scheduled command still needs a full scan.
-            if (pendingConnections == null || validTriggerOutputs.contains(ConnectionOption.INTERVAL)
+            if ((firstInventoryUpdate && pendingConnections == null)
+                    || validTriggerOutputs.contains(ConnectionOption.INTERVAL)
                     || (component.getConnectionSet() != ConnectionSet.REDSTONE
                             && component.getConnectionSet() != ConnectionSet.BUD)) {
                 updateFirst();

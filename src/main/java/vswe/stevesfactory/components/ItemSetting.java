@@ -274,8 +274,6 @@ public class ItemSetting extends Setting {
         }
     }
 
-    // Would it make more sense for it to check by this.getHigherThan() < other.getItemDamage()?
-    // This way feels easier to read by players
     private boolean isDurabilityAbove(ItemStack other) {
         if (!this.getDurabilityAboveEnabled()) return true;
         int damageDiff = (other.getMaxDamage() - other.getItemDamage());

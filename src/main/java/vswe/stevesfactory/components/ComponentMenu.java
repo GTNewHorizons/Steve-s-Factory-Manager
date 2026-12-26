@@ -81,4 +81,8 @@ public abstract class ComponentMenu implements IComponentNetworkReader {
     public void doScroll(int scroll) {}
 
     public void onGuiClosed() {}
+
+    public int getOpenHeight(){
+        return FlowComponent.getMenuOpenSize();
+    }
 }

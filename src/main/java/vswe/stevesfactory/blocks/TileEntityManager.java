@@ -264,7 +264,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     private List<WorldCoordinate> connectedCables;
     private List<ConnectionBlock> pendingConnections;
     // A listener can outlive several managers at the same position. Only the last one knows the saved slot order.
-    private static final Map<World, Map<WorldCoordinate, TileEntityManager>> unloadedManagers = new WeakHashMap<>();
+    private static final Map<World, Map<WorldCoordinate, TileEntityManager>> managersByPosition = new WeakHashMap<>();
+    private boolean superseded;
     private final BitSet checkedListeners = new BitSet();
 
     public void updateInventories() {
@@ -351,9 +352,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         // A partial scan can register listeners, but must not renumber the saved selections.
         pendingConnections = unloadedConnections.isEmpty() ? null : connected;
         TileEntityManager previous = this;
-        if (firstInventoryUpdate && !worldObj.isRemote) {
-            Map<WorldCoordinate, TileEntityManager> unloaded = unloadedManagers.get(worldObj);
-            previous = unloaded == null ? null : unloaded.remove(start);
+        if (firstInventoryUpdate && !worldObj.isRemote && isLoaded() && !isOutdated()) {
+            // The new manager can tick before the previous one receives onChunkUnload.
+            previous = managersByPosition.computeIfAbsent(worldObj, world -> new MapMaker().weakValues().makeMap())
+                    .put(start, this);
+            if (previous != null && previous != this) {
+                previous.superseded = true;
+            }
         }
         if (pendingConnections != null && previous != null && !previous.firstInventoryUpdate && !previous.isInvalid()) {
             restoreInventoryOrder(previous);
@@ -539,10 +544,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
-        if (!worldObj.isRemote) {
-            unloadedManagers.computeIfAbsent(worldObj, world -> new MapMaker().weakValues().makeMap())
-                    .put(new WorldCoordinate(xCoord, yCoord, zCoord), this);
-        }
         // connect again if this manager is loaded again
         firstUpdate = true;
         unloadedConnections.clear();
@@ -565,7 +566,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
      * Whether this manager was removed or the world has something else at its position.
      */
     boolean isOutdated() {
-        return isInvalid() || isLoaded() && worldObj.getTileEntity(xCoord, yCoord, zCoord) != this;
+        return superseded || isInvalid() || isLoaded() && worldObj.getTileEntity(xCoord, yCoord, zCoord) != this;
     }
 
     void register(List<TileEntityManager> managers) {
@@ -617,8 +618,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                         continue;
                     }
                 }
-                if (previous == this) {
-                    // A returning chunk exposed a break. Reserve the id without offering the block to commands.
+                if (!intactCables || previous == this) {
+                    // Keep the id reserved across reloads while the disconnected block is unavailable to commands.
                     loaded = new ConnectionBlock(tile, connection.getCableDistance());
                     if (tile instanceof ISystemListener) {
                         ((ISystemListener) tile).removed(this);

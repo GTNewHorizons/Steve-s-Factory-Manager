@@ -285,7 +285,13 @@ public abstract class ComponentMenuStuff extends ComponentMenu {
         if (selectedSetting != null) {
             int srcBackX = inBackBounds(mX, mY) ? 1 : 0;
 
-            gui.drawTexture(BACK_X, getBackY(), BACK_SRC_X + srcBackX * BACK_SIZE_W, BACK_SRC_Y, BACK_SIZE_W, BACK_SIZE_H);
+            gui.drawTexture(
+                    BACK_X,
+                    getBackY(),
+                    BACK_SRC_X + srcBackX * BACK_SIZE_W,
+                    BACK_SRC_Y,
+                    BACK_SIZE_W,
+                    BACK_SIZE_H);
         }
     }
 
@@ -681,6 +687,7 @@ public abstract class ComponentMenuStuff extends ComponentMenu {
     public int getBackY() {
         return BACK_Y;
     }
+
     protected void onSettingContentChange() {
 
     }

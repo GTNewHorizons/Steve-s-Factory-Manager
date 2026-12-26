@@ -19,6 +19,9 @@ import vswe.stevesfactory.network.DataWriter;
 
 public class ItemSetting extends Setting {
 
+    // largest value that fits in DataBitHelper.MENU_ITEM_META and the NBT short
+    private static final int MAX_FILTER_VALUE = Short.MAX_VALUE;
+
     private FuzzyMode fuzzyMode;
     private ItemStack item;
 
@@ -118,7 +121,9 @@ public class ItemSetting extends Setting {
 
     public void setDurabilityAbove(int durabilityAbove) {
 
-        this.durabilityAbove = Math.min(item.getMaxDamage(), durabilityAbove);
+        // items without durability compare the damage value itself, so there is no max durability to cap at
+        int max = item.getMaxDamage() > 0 ? item.getMaxDamage() : MAX_FILTER_VALUE;
+        this.durabilityAbove = Math.min(max, durabilityAbove);
     }
 
     public int getDurabilityBelow() {
@@ -127,7 +132,7 @@ public class ItemSetting extends Setting {
 
     public void setDurabilityBelow(int durabilityBelow) {
 
-        this.durabilityBelow = Math.max(0, durabilityBelow);
+        this.durabilityBelow = Math.max(0, Math.min(MAX_FILTER_VALUE, durabilityBelow));
     }
 
     @Override
@@ -251,17 +256,15 @@ public class ItemSetting extends Setting {
                     // note that this falls through into the precise one, this is on purpose
                 case PRECISE:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet()
-                                    || this.getItem().getItemDamage() == other.getItemDamage())
-                            && isDurabilityAbove(other)
-                            && isDurabilityBelow(other)
+                            && (this.usesDurabilityFilter()
+                                    ? this.isDurabilityAbove(other) && this.isDurabilityBelow(other)
+                                    : this.getItem().getItemDamage() == other.getItemDamage())
                             && ItemStack.areItemStackTagsEqual(getItem(), other);
                 case NBT_FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem())
-                            && (this.getDurabilityAboveEnabled() || this.getDurabilityBelowSet()
-                                    || this.getItem().getItemDamage() == other.getItemDamage())
-                            && isDurabilityAbove(other)
-                            && isDurabilityBelow(other);
+                            && (this.usesDurabilityFilter()
+                                    ? this.isDurabilityAbove(other) && this.isDurabilityBelow(other)
+                                    : this.getItem().getItemDamage() == other.getItemDamage());
                 case FUZZY:
                     return Item.getIdFromItem(this.getItem().getItem()) == Item.getIdFromItem(other.getItem());
                 case MOD_GROUPING:
@@ -276,19 +279,23 @@ public class ItemSetting extends Setting {
 
     private boolean isDurabilityAbove(ItemStack other) {
         if (!this.getDurabilityAboveEnabled()) return true;
-        int damageDiff = (other.getMaxDamage() - other.getItemDamage());
-
-        return this.getDurabilityAbove() < damageDiff;
+        return this.getDurabilityAbove() < getFilterValue(other);
     }
 
     private boolean isDurabilityBelow(ItemStack other) {
         if (!this.getDurabilityBelowSet()) return true;
-        int damageDiff = (other.getMaxDamage() - other.getItemDamage());
-
-        return this.getDurabilityBelow() > damageDiff;
+        return this.getDurabilityBelow() > getFilterValue(other);
     }
 
     public boolean canChangeMetaData() {
         return true;
+    }
+
+    private boolean usesDurabilityFilter() {
+        return getDurabilityAboveEnabled() || getDurabilityBelowSet();
+    }
+
+    private int getFilterValue(ItemStack stack) {
+        return stack.getMaxDamage() > 0 ? stack.getMaxDamage() - stack.getItemDamage() : stack.getItemDamage();
     }
 }

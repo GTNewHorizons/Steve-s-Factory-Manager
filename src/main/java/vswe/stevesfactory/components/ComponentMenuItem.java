@@ -486,12 +486,12 @@ public class ComponentMenuItem extends ComponentMenuStuff {
     }
 
     @Override
-    public int getOpenHeight(){
+    public int getOpenHeight() {
         return FlowComponent.getMenuOpenSize() + 22;
     }
 
     @Override
-    public int getBackY(){
+    public int getBackY() {
         return getOpenHeight() - 13;
     }
 }

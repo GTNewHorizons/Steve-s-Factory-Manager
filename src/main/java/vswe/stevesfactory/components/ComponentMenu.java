@@ -82,7 +82,7 @@ public abstract class ComponentMenu implements IComponentNetworkReader {
 
     public void onGuiClosed() {}
 
-    public int getOpenHeight(){
+    public int getOpenHeight() {
         return FlowComponent.getMenuOpenSize();
     }
 }

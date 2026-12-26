@@ -3,11 +3,15 @@ package vswe.stevesfactory.blocks;
 import static vswe.stevesfactory.compat.Compat.ADDONS_HOOKS;
 import static vswe.stevesfactory.compat.Compat.HAS_ADDONS;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.Queue;
+import java.util.Set;
 
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,6 +20,8 @@ import net.minecraft.inventory.Container;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.ChunkPosition;
+import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -248,6 +254,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
     private boolean firstInventoryUpdate = true;
     private boolean firstCommandExecution = true;
+    private boolean firstUpdate = true;
+    private WorldCoordinate unloadedConnection;
 
     public void updateInventories() {
         usingUnlimitedInventories = false;
@@ -443,9 +451,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             timer++;
 
             // these also react between intervals, so their blocks have to know this manager
-            if ((firstCommandExecution || timer >= 20)
-                    && (hasTrigger(ConnectionSet.REDSTONE) || hasTrigger(ConnectionSet.BUD))) {
-                refreshInventories();
+            if (firstUpdate || timer >= 20) {
+                firstUpdate = false;
+                refreshTriggers(ConnectionSet.REDSTONE);
+                refreshTriggers(ConnectionSet.BUD);
             }
 
             if (timer >= 20) {
@@ -482,6 +491,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     public void onChunkUnload() {
         super.onChunkUnload();
         // connect again if this manager is loaded again
+        firstUpdate = true;
         firstCommandExecution = true;
     }
 
@@ -494,11 +504,35 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
     }
 
+    private boolean isLoaded() {
+        return worldObj.blockExists(xCoord, yCoord, zCoord);
+    }
+
     /**
-     * Whether this is the manager that is currently in the world.
+     * Whether this manager was removed or the world has something else at its position.
      */
-    boolean isInWorld() {
-        return worldObj.blockExists(xCoord, yCoord, zCoord) && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this;
+    boolean isOutdated() {
+        return isInvalid() || isLoaded() && worldObj.getTileEntity(xCoord, yCoord, zCoord) != this;
+    }
+
+    /**
+     * Removes outdated managers from the list and connects the managers that are at their positions now.
+     *
+     * @return a copy of the updated list
+     */
+    static List<TileEntityManager> getCurrentManagers(List<TileEntityManager> managerList, ConnectionSet trigger) {
+        for (TileEntityManager manager : new ArrayList<TileEntityManager>(managerList)) {
+            if (manager.isOutdated()) {
+                managerList.remove(manager);
+                TileEntity current = manager.isLoaded()
+                        ? manager.worldObj.getTileEntity(manager.xCoord, manager.yCoord, manager.zCoord)
+                        : null;
+                if (current instanceof TileEntityManager && ((TileEntityManager) current).hasTrigger(trigger)) {
+                    ((TileEntityManager) current).updateFirst();
+                }
+            }
+        }
+        return new ArrayList<TileEntityManager>(managerList);
     }
 
     private boolean hasTrigger(ConnectionSet connectionSet) {
@@ -510,31 +544,123 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         return false;
     }
 
-    private void refreshInventories() {
-        updateFirst();
+    private boolean isOutdated(int inventory) {
+        return inventory >= 0 && inventory < inventories.size() && inventories.get(inventory).isOutdated();
+    }
 
-        for (ConnectionBlock inventory : inventories) {
-            if (inventory.isOutdated()) {
-                updateInventories();
-                break;
+    /**
+     * Whether a block selected by a trigger of the given type is outdated.
+     */
+    private boolean isSelectionOutdated(ConnectionSet trigger) {
+        for (FlowComponent item : items) {
+            if (item.getType() != ComponentType.TRIGGER || item.getConnectionSet() != trigger) {
+                continue;
             }
+
+            for (ComponentMenu menu : item.getMenus()) {
+                if (menu instanceof ComponentMenuContainer) {
+                    for (int id : ((ComponentMenuContainer) menu).getSelectedInventories()) {
+                        if (isOutdated(id - variables.length)) {
+                            return true;
+                        }
+
+                        if (id >= 0 && id < variables.length) {
+                            for (int inventory : variables[id].getContainers()) {
+                                if (isOutdated(inventory)) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Updates the connected blocks if triggers of the given type need it. Waits until all of them are loaded.
+     */
+    private void refreshTriggers(ConnectionSet trigger) {
+        if (firstCommandExecution) {
+            if (hasTrigger(trigger) && isLoaded() && areConnectionsLoaded()) {
+                updateFirst();
+            }
+        } else if (isSelectionOutdated(trigger) && isLoaded() && areConnectionsLoaded()) {
+            updateInventories();
         }
     }
 
+    private boolean isLoaded(WorldCoordinate position) {
+        // positions above and below the world never exist
+        return worldObj.blockExists(position.getX(), 0, position.getZ());
+    }
+
+    /**
+     * Whether {@link #updateInventories()} only reads loaded blocks.
+     */
+    private boolean areConnectionsLoaded() {
+        if (unloadedConnection != null && !isLoaded(unloadedConnection)) {
+            return false;
+        }
+
+        unloadedConnection = null;
+        Set<ChunkPosition> visited = new HashSet<ChunkPosition>();
+        Queue<WorldCoordinate> queue = new ArrayDeque<WorldCoordinate>();
+        queue.add(new WorldCoordinate(xCoord, yCoord, zCoord, 0));
+        visited.add(new ChunkPosition(xCoord, yCoord, zCoord));
+
+        while (!queue.isEmpty()) {
+            WorldCoordinate element = queue.poll();
+            for (ForgeDirection direction : ForgeDirection.VALID_DIRECTIONS) {
+                WorldCoordinate target = new WorldCoordinate(
+                        element.getX() + direction.offsetX,
+                        element.getY() + direction.offsetY,
+                        element.getZ() + direction.offsetZ,
+                        element.getDepth() + 1);
+                if (!visited.add(new ChunkPosition(target.getX(), target.getY(), target.getZ()))) {
+                    continue;
+                }
+
+                if (!isLoaded(target)) {
+                    unloadedConnection = target;
+                    return false;
+                }
+
+                if ((Settings.isLimitless(this) || element.getDepth() < MAX_CABLE_LENGTH)
+                        && ModBlocks.blockCable.isCable(
+                                worldObj.getBlock(target.getX(), target.getY(), target.getZ()),
+                                worldObj.getBlockMetadata(target.getX(), target.getY(), target.getZ()))) {
+                    queue.add(target);
+                }
+            }
+        }
+        return true;
+    }
+
     public void activateTrigger(FlowComponent component, EnumSet<ConnectionOption> validTriggerOutputs) {
-        if (!isInWorld()) {
+        if (isOutdated()) {
             return;
         }
 
-        refreshInventories();
+        if (isLoaded()) {
+            updateFirst();
+            for (ConnectionBlock inventory : inventories) {
+                if (inventory.isOutdated()) {
+                    updateInventories();
+                    break;
+                }
+            }
+        }
 
         if (HAS_ADDONS) ADDONS_HOOKS.executeTriggerCommand(this, component, validTriggerOutputs);
         else new CommandExecutor(this).executeTriggerCommand(component, validTriggerOutputs);
     }
 
     public void triggerRedstone(TileEntityInput inputTrigger) {
-        if (hasTrigger(ConnectionSet.REDSTONE)) {
-            refreshInventories();
+        // there is no pulse without a change
+        if (!Arrays.equals(inputTrigger.getData(), inputTrigger.getOldData())) {
+            refreshTriggers(ConnectionSet.REDSTONE);
         }
 
         for (FlowComponent item : items) {
@@ -749,9 +875,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void triggerBUD(TileEntityBUD tileEntityBUD) {
-        if (hasTrigger(ConnectionSet.BUD)) {
-            refreshInventories();
-        }
+        refreshTriggers(ConnectionSet.BUD);
 
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.BUD) {

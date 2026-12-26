@@ -9,6 +9,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.ForgeDirection;
 
+import vswe.stevesfactory.components.ConnectionSet;
+
 public class TileEntityBUD extends TileEntityClusterElement implements ISystemListener, ITriggerNode {
 
     private List<TileEntityManager> managerList = new ArrayList<TileEntityManager>();
@@ -17,7 +19,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
     @Override
     public void added(TileEntityManager owner) {
-        managerList.removeIf(manager -> !manager.isInWorld());
+        managerList.removeIf(TileEntityManager::isOutdated);
         if (!managerList.contains(owner)) {
             managerList.add(owner);
         }
@@ -32,12 +34,10 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
         updateData();
 
         // work on a copy of the list
-        List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
+        List<TileEntityManager> managers = TileEntityManager.getCurrentManagers(managerList, ConnectionSet.BUD);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);
-            if (!manager.isInWorld()) {
-                managerList.remove(manager);
-            } else if (managerList.contains(manager)) {
+            if (managerList.contains(manager)) {
                 manager.triggerBUD(this);
             }
         }

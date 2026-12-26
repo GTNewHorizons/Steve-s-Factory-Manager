@@ -34,10 +34,10 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
         List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);
-            if (manager.isInWorld()) {
-                manager.triggerBUD(this);
-            } else {
+            if (!manager.isInWorld()) {
                 managerList.remove(manager);
+            } else if (managerList.contains(manager)) {
+                manager.triggerBUD(this);
             }
         }
 

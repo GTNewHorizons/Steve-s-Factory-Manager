@@ -41,10 +41,10 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
         List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);
-            if (manager.isInWorld()) {
-                manager.triggerRedstone(this);
-            } else {
+            if (!manager.isInWorld()) {
                 managerList.remove(manager);
+            } else if (managerList.contains(manager)) {
+                manager.triggerRedstone(this);
             }
         }
 

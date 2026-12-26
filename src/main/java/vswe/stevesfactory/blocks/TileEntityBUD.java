@@ -86,7 +86,9 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
 
             NBTTagCompound sideTag = sidesTag.getCompoundTagAt(i);
 
-            oldData[i] = data[i] = sideTag.getShort(NBT_DATA);
+            // older versions saved a short
+            oldData[i] = data[i] = sideTag.hasKey(NBT_DATA, 2) ? sideTag.getShort(NBT_DATA) & 0xFFFF
+                    : sideTag.getInteger(NBT_DATA);
         }
     }
 
@@ -98,7 +100,7 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
         for (int i = 0; i < data.length; i++) {
             NBTTagCompound sideTag = new NBTTagCompound();
 
-            sideTag.setShort(NBT_DATA, (short) data[i]);
+            sideTag.setInteger(NBT_DATA, data[i]);
 
             sidesTag.appendTag(sideTag);
         }

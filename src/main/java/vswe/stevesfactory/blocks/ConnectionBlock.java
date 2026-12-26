@@ -100,6 +100,35 @@ public class ConnectionBlock implements IContainerSelection {
         if (!(tileEntity instanceof ISystemListener) || !isLoaded()) {
             return;
         }
+        refreshConnection(manager);
+    }
+
+    void refreshConnection(TileEntityManager manager) {
+        if (types.isEmpty()) {
+            return;
+        }
+        TileEntity current = currentTile();
+        if (current != null && current != tileEntity) {
+            if (tileEntity instanceof ISystemListener) {
+                ((ISystemListener) tileEntity).removed(manager);
+                ((ISystemListener) current).added(manager);
+            }
+            tileEntity = current;
+        }
+    }
+
+    /** Keep the slot when a block beyond an unloaded cable is recreated at the same position. */
+    ConnectionBlock currentCopy() {
+        TileEntity current = currentTile();
+        if (current == null) {
+            return null;
+        }
+        ConnectionBlock copy = new ConnectionBlock(this);
+        copy.tileEntity = current;
+        return copy;
+    }
+
+    private TileEntity currentTile() {
         TileEntity current = tileEntity.getWorldObj()
                 .getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
         if (current instanceof TileEntityCluster) {
@@ -111,11 +140,7 @@ public class ConnectionBlock implements IContainerSelection {
                 }
             }
         }
-        if (current != null && current != tileEntity && current.getClass() == tileEntity.getClass()) {
-            ((ISystemListener) tileEntity).removed(manager);
-            tileEntity = current;
-            ((ISystemListener) current).added(manager);
-        }
+        return current != null && current.getClass() == tileEntity.getClass() ? current : null;
     }
 
     public void setId(int id) {

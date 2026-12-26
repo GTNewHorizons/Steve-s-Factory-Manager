@@ -8,9 +8,11 @@ import java.util.BitSet;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Queue;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.player.EntityPlayer;
@@ -20,8 +22,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkCoordIntPair;
+import net.minecraft.world.World;
 
 import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.MapMaker;
 import com.google.common.collect.Table;
 
 import cpw.mods.fml.relauncher.Side;
@@ -259,7 +263,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     private final Set<ChunkCoordIntPair> unloadedConnections = new HashSet<ChunkCoordIntPair>();
     private List<WorldCoordinate> connectedCables;
     private List<ConnectionBlock> pendingConnections;
-    private boolean canRestoreInventoryOrder;
+    // A listener can outlive several managers at the same position. Only the last one knows the saved slot order.
+    private static final Map<World, Map<WorldCoordinate, TileEntityManager>> unloadedManagers = new WeakHashMap<>();
     private final BitSet checkedListeners = new BitSet();
 
     public void updateInventories() {
@@ -345,9 +350,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
         // A partial scan can register listeners, but must not renumber the saved selections.
         pendingConnections = unloadedConnections.isEmpty() ? null : connected;
-        canRestoreInventoryOrder = pendingConnections != null;
-        if (canRestoreInventoryOrder && !firstInventoryUpdate) {
-            restoreInventoryOrder(this);
+        TileEntityManager previous = this;
+        if (firstInventoryUpdate && !worldObj.isRemote) {
+            Map<WorldCoordinate, TileEntityManager> unloaded = unloadedManagers.get(worldObj);
+            previous = unloaded == null ? null : unloaded.remove(start);
+        }
+        if (pendingConnections != null && previous != null && !previous.firstInventoryUpdate && !previous.isInvalid()) {
+            restoreInventoryOrder(previous);
         }
         for (ConnectionBlock connection : connected) {
             if (connection.getTileEntity() instanceof ISystemListener) {
@@ -530,6 +539,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     @Override
     public void onChunkUnload() {
         super.onChunkUnload();
+        if (!worldObj.isRemote) {
+            unloadedManagers.computeIfAbsent(worldObj, world -> new MapMaker().weakValues().makeMap())
+                    .put(new WorldCoordinate(xCoord, yCoord, zCoord), this);
+        }
         // connect again if this manager is loaded again
         firstUpdate = true;
         unloadedConnections.clear();
@@ -563,7 +576,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
             if (previous.xCoord == xCoord && previous.yCoord == yCoord && previous.zCoord == zCoord) {
                 managers.remove(i);
-                restoreInventoryOrder(previous);
             }
         }
         managers.add(this);
@@ -571,10 +583,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
     /** Equally distant blocks can be visited in a different order when only part of the network is loaded. */
     private void restoreInventoryOrder(TileEntityManager previous) {
-        if (!canRestoreInventoryOrder || previous.firstInventoryUpdate || previous.isInvalid()) {
-            return;
-        }
-        canRestoreInventoryOrder = false;
         Table<Class<?>, WorldCoordinate, ConnectionBlock> current = HashBasedTable.create();
         for (ConnectionBlock connection : pendingConnections) {
             TileEntity tile = connection.getTileEntity();
@@ -589,22 +597,27 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         Boolean intactCables = null;
         for (ConnectionBlock connection : previous.inventories) {
             TileEntity tile = connection.getTileEntity();
-            if (!worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
-                restored.add(new ConnectionBlock(connection));
-                continue;
-            }
             WorldCoordinate position = new WorldCoordinate(tile.xCoord, tile.yCoord, tile.zCoord);
             ConnectionBlock loaded = current.remove(tile.getClass(), position);
             if (loaded == null) {
                 if (intactCables == null) {
                     intactCables = previous.hasIntactLoadedCables();
                 }
-                if (intactCables && connection.isAvailable()) {
-                    loaded = connection;
-                    if (tile instanceof ISystemListener) {
-                        remoteListeners.add((ISystemListener) tile);
+                if (intactCables) {
+                    if (!worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
+                        restored.add(new ConnectionBlock(connection));
+                        continue;
                     }
-                } else if (previous == this) {
+                    loaded = connection.currentCopy();
+                    if (loaded != null) {
+                        if (loaded.getTileEntity() instanceof ISystemListener) {
+                            remoteListeners.add((ISystemListener) loaded.getTileEntity());
+                        }
+                        restored.add(loaded);
+                        continue;
+                    }
+                }
+                if (previous == this) {
                     // A returning chunk exposed a break. Reserve the id without offering the block to commands.
                     loaded = new ConnectionBlock(tile, connection.getCableDistance());
                     if (tile instanceof ISystemListener) {
@@ -635,18 +648,18 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
     /** A surviving listener may be on the far side of an unloaded cable segment. */
     private boolean hasIntactLoadedCables() {
-        boolean missingChunk = false;
         for (WorldCoordinate cable : connectedCables) {
             int x = cable.getX();
             int y = cable.getY();
             int z = cable.getZ();
             if (!worldObj.blockExists(x, y, z)) {
-                missingChunk = true;
-            } else if (!ModBlocks.blockCable.isCable(worldObj.getBlock(x, y, z), worldObj.getBlockMetadata(x, y, z))) {
+                continue;
+            }
+            if (!ModBlocks.blockCable.isCable(worldObj.getBlock(x, y, z), worldObj.getBlockMetadata(x, y, z))) {
                 return false;
             }
         }
-        return missingChunk;
+        return true;
     }
 
     /**
@@ -661,9 +674,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                         ? manager.worldObj.getTileEntity(manager.xCoord, manager.yCoord, manager.zCoord)
                         : null;
                 if (current instanceof TileEntityManager && ((TileEntityManager) current).hasTrigger(trigger)) {
-                    TileEntityManager replacement = (TileEntityManager) current;
-                    replacement.connectTriggers();
-                    replacement.restoreInventoryOrder(manager);
+                    ((TileEntityManager) current).connectTriggers();
                 }
                 managerList.remove(manager);
             } else if (manager.pendingConnections != null) {
@@ -764,8 +775,12 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
             for (ConnectionBlock inventory : inventories) {
                 if (inventory.isOutdated()) {
-                    updateInventories();
-                    break;
+                    if (pendingConnections != null) {
+                        inventory.refreshConnection(this);
+                    } else {
+                        updateInventories();
+                        break;
+                    }
                 }
             }
         }

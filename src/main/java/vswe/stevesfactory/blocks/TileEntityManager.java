@@ -561,22 +561,33 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
     /** Keep unloaded slots in place only if every loaded block agrees with the previous order. */
     private void restoreInventoryOrder(TileEntityManager previous) {
+        List<ConnectionBlock> restored = new ArrayList<ConnectionBlock>(previous.inventories.size());
         int index = 0;
         for (ConnectionBlock connection : previous.inventories) {
             TileEntity tile = connection.getTileEntity();
-            if (worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
-                if (index >= pendingConnections.size() || pendingConnections.get(index++).getTileEntity() != tile) {
-                    return;
-                }
+            if (!worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
+                restored.add(new ConnectionBlock(connection));
+                continue;
             }
+            if (index >= pendingConnections.size()) {
+                return;
+            }
+            ConnectionBlock current = pendingConnections.get(index++);
+            TileEntity loaded = current.getTileEntity();
+            if (loaded.xCoord != tile.xCoord || loaded.yCoord != tile.yCoord
+                    || loaded.zCoord != tile.zCoord
+                    || loaded.getClass() != tile.getClass()) {
+                return;
+            }
+            ConnectionBlock slot = new ConnectionBlock(current);
+            slot.setId(connection.getId());
+            restored.add(slot);
         }
         if (index != pendingConnections.size()) {
             return;
         }
 
-        for (ConnectionBlock connection : previous.inventories) {
-            inventories.add(new ConnectionBlock(connection));
-        }
+        inventories.addAll(restored);
         usingUnlimitedInventories = previous.usingUnlimitedInventories;
         firstInventoryUpdate = false;
     }

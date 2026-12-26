@@ -19,10 +19,7 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
 
     @Override
     public void added(TileEntityManager owner) {
-        managerList.removeIf(owner::isReplacementOf);
-        if (!managerList.contains(owner)) {
-            managerList.add(owner);
-        }
+        owner.register(managerList);
     }
 
     @Override
@@ -41,10 +38,12 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
                     direction.ordinal());
         }
 
-        // work on a copy of the list
-        List<TileEntityManager> managers = Arrays.equals(isPowered, oldPowered)
-                ? new ArrayList<TileEntityManager>(managerList)
-                : TileEntityManager.getCurrentManagers(managerList, ConnectionSet.REDSTONE);
+        if (Arrays.equals(isPowered, oldPowered)) {
+            oldPowered = isPowered;
+            return;
+        }
+
+        List<TileEntityManager> managers = TileEntityManager.getCurrentManagers(managerList, ConnectionSet.REDSTONE);
         for (int i = managers.size() - 1; i >= 0; i--) {
             TileEntityManager manager = managers.get(i);
             if (managerList.contains(manager)) {

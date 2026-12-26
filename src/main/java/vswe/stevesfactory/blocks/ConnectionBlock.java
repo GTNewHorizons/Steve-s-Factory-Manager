@@ -89,6 +89,29 @@ public class ConnectionBlock implements IContainerSelection {
                 && ((TileEntityCluster) current).getElements().contains(tileEntity);
     }
 
+    /** Keep a listener at the same inventory id when its chunk is loaded again. */
+    void refreshListener(TileEntityManager manager) {
+        if (!(tileEntity instanceof ISystemListener) || !isLoaded()) {
+            return;
+        }
+        TileEntity current = tileEntity.getWorldObj()
+                .getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
+        if (current instanceof TileEntityCluster) {
+            for (TileEntityClusterElement element : ((TileEntityCluster) current).getElements()) {
+                if (element.getClass() == tileEntity.getClass()) {
+                    ((TileEntityCluster) current).setWorldObject(element);
+                    current = element;
+                    break;
+                }
+            }
+        }
+        if (current != null && current != tileEntity && current.getClass() == tileEntity.getClass()) {
+            ((ISystemListener) tileEntity).removed(manager);
+            tileEntity = current;
+            ((ISystemListener) current).added(manager);
+        }
+    }
+
     public void setId(int id) {
         this.id = id;
     }

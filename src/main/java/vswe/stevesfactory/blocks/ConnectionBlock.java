@@ -29,6 +29,12 @@ public class ConnectionBlock implements IContainerSelection {
         this.cableDistance = cableDistance;
     }
 
+    ConnectionBlock(ConnectionBlock source) {
+        this(source.tileEntity, source.cableDistance);
+        types.addAll(source.types);
+        id = source.id;
+    }
+
     public void addType(ConnectionBlockType type) {
         types.add(type);
     }

@@ -4,7 +4,6 @@ import static vswe.stevesfactory.compat.Compat.ADDONS_HOOKS;
 import static vswe.stevesfactory.compat.Compat.HAS_ADDONS;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.BitSet;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -337,20 +336,20 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
         }
 
-        // Register reachable listeners, but keep the saved ids until the inventory order is known.
-        pendingConnections = unloadedConnections.isEmpty()
-                || !firstInventoryUpdate && matchesPrevious(connected, inventories) ? null : connected;
+        // A partial scan can register listeners, but must not renumber the saved selections.
+        pendingConnections = unloadedConnections.isEmpty() ? null : connected;
         for (ConnectionBlock connection : connected) {
             if (connection.getTileEntity() instanceof ISystemListener) {
                 ((ISystemListener) connection.getTileEntity()).added(this);
             }
         }
         if (pendingConnections != null) {
-            return false;
+            return !firstInventoryUpdate;
         }
 
         inventories.clear();
         inventories.addAll(connected);
+        checkedListeners.clear();
         usingUnlimitedInventories = inventories.size() > MAX_CONNECTED_INVENTORIES || !inventories.isEmpty()
                 && inventories.get(inventories.size() - 1).getCableDistance() >= MAX_CABLE_LENGTH;
 
@@ -480,8 +479,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
             // these also react between intervals, so their blocks have to know this manager
             if (firstUpdate || timer >= 20) {
-                firstUpdate = false;
                 refreshListeners();
+                firstUpdate = false;
             }
 
             if (timer >= 20) {
@@ -521,7 +520,6 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         super.onChunkUnload();
         // connect again if this manager is loaded again
         firstUpdate = true;
-        firstCommandExecution = true;
         unloadedConnections.clear();
     }
 
@@ -553,26 +551,34 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             }
             if (previous.xCoord == xCoord && previous.yCoord == yCoord && previous.zCoord == zCoord) {
                 managers.remove(i);
-                // A listener can confirm the complete inventory order even at a chunk boundary.
-                if (pendingConnections != null && !previous.isInvalid()
-                        && matchesPrevious(pendingConnections, previous.inventories)) {
-                    pendingConnections = null;
+                if (pendingConnections != null && firstInventoryUpdate && !previous.isInvalid()) {
+                    restoreInventoryOrder(previous);
                 }
             }
         }
         managers.add(this);
     }
 
-    private static boolean matchesPrevious(List<ConnectionBlock> connected, List<ConnectionBlock> previous) {
-        if (previous.size() != connected.size()) {
-            return false;
-        }
-        for (int i = 0; i < previous.size(); i++) {
-            if (previous.get(i).getTileEntity() != connected.get(i).getTileEntity()) {
-                return false;
+    /** Keep unloaded slots in place only if every loaded block agrees with the previous order. */
+    private void restoreInventoryOrder(TileEntityManager previous) {
+        int index = 0;
+        for (ConnectionBlock connection : previous.inventories) {
+            TileEntity tile = connection.getTileEntity();
+            if (worldObj.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)) {
+                if (index >= pendingConnections.size() || pendingConnections.get(index++).getTileEntity() != tile) {
+                    return;
+                }
             }
         }
-        return true;
+        if (index != pendingConnections.size()) {
+            return;
+        }
+
+        for (ConnectionBlock connection : previous.inventories) {
+            inventories.add(new ConnectionBlock(connection));
+        }
+        usingUnlimitedInventories = previous.usingUnlimitedInventories;
+        firstInventoryUpdate = false;
     }
 
     /**
@@ -609,7 +615,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             return;
         }
         connectTriggers();
-        if (pendingConnections != null) {
+        if (pendingConnections != null && firstInventoryUpdate) {
             for (ConnectionBlock inventory : pendingConnections) {
                 inventory.refreshListener(this);
             }
@@ -620,13 +626,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && (item.getConnectionSet() == ConnectionSet.REDSTONE
                     || item.getConnectionSet() == ConnectionSet.BUD)) {
-                refreshSelected(item, checkedListeners);
+                refreshSelected(item);
             }
         }
     }
 
     private void connectTriggers() {
-        if ((!firstCommandExecution && unloadedConnections.isEmpty()) || !isLoaded() || isOutdated()) {
+        if ((!firstUpdate && !firstCommandExecution && unloadedConnections.isEmpty()) || !isLoaded() || isOutdated()) {
             return;
         }
 
@@ -635,35 +641,31 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             return;
         }
 
+        firstUpdate = false;
         if (updateInventories(false)) {
             updateVariables();
             firstCommandExecution = false;
         }
     }
 
-    private void refreshTrigger(int index, BitSet checked) {
-        if (index < 0 || index >= inventories.size()) {
+    private void refreshTrigger(int index) {
+        if (index < 0 || index >= inventories.size() || checkedListeners.get(index)) {
             return;
         }
-        if (checked != null) {
-            if (checked.get(index)) {
-                return;
-            }
-            checked.set(index);
-        }
+        checkedListeners.set(index);
         inventories.get(index).refreshListener(this);
     }
 
-    private void refreshSelected(FlowComponent item, BitSet checked) {
+    private void refreshSelected(FlowComponent item) {
         int menuIndex = item.getConnectionSet() == ConnectionSet.REDSTONE ? 0 : 1;
         ComponentMenuContainer menu = (ComponentMenuContainer) item.getMenus().get(menuIndex);
         for (int id : menu.getSelectedInventories()) {
             if (id >= 0 && id < variables.length) {
                 for (int inventory : variables[id].getContainers()) {
-                    refreshTrigger(inventory, checked);
+                    refreshTrigger(inventory);
                 }
             } else {
-                refreshTrigger(id - variables.length, checked);
+                refreshTrigger(id - variables.length);
             }
         }
     }
@@ -685,16 +687,15 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
 
         if (HAS_ADDONS) ADDONS_HOOKS.executeTriggerCommand(this, component, validTriggerOutputs);
         else new CommandExecutor(this).executeTriggerCommand(component, validTriggerOutputs);
+        // The flow may have changed the network before the next trigger is evaluated.
+        checkedListeners.clear();
     }
 
     public void triggerRedstone(TileEntityInput inputTrigger) {
-        if (firstCommandExecution && isLoaded() && !isOutdated() && hasTrigger(ConnectionSet.REDSTONE)) {
-            updateFirst();
-        }
-
+        checkedListeners.clear();
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.REDSTONE) {
-                refreshSelected(item, null);
+                refreshSelected(item);
                 redstoneTrigger.onRedstoneTrigger(item, inputTrigger);
             }
         }
@@ -905,16 +906,10 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void triggerBUD(TileEntityBUD tileEntityBUD) {
-        if (firstCommandExecution && isLoaded()
-                && !isOutdated()
-                && !Arrays.equals(tileEntityBUD.getData(), tileEntityBUD.getOldData())
-                && hasTrigger(ConnectionSet.BUD)) {
-            updateFirst();
-        }
-
+        checkedListeners.clear();
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.BUD) {
-                refreshSelected(item, null);
+                refreshSelected(item);
                 budTrigger.triggerBUD(item, tileEntityBUD);
             }
         }

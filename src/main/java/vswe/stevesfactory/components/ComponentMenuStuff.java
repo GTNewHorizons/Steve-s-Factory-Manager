@@ -590,7 +590,8 @@ public abstract class ComponentMenuStuff extends ComponentMenu {
         USE_AMOUNT(2),
         USE_FUZZY(3),
         AMOUNT(4),
-        META(5);
+        META(5),
+        ARITHMETICS(6);
 
         private int id;
 

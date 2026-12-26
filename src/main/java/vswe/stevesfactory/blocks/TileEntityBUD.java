@@ -30,8 +30,15 @@ public class TileEntityBUD extends TileEntityClusterElement implements ISystemLi
     public void onTrigger() {
         updateData();
 
-        for (int i = managerList.size() - 1; i >= 0; i--) {
-            managerList.get(i).triggerBUD(this);
+        // a flow can change the list
+        List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
+        for (int i = managers.size() - 1; i >= 0; i--) {
+            TileEntityManager manager = managers.get(i);
+            if (manager.isInWorld()) {
+                manager.triggerBUD(this);
+            } else {
+                managerList.remove(manager);
+            }
         }
 
         makeOld();

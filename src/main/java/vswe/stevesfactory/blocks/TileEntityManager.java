@@ -443,14 +443,16 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             timer++;
             if (timer >= 20) {
                 timer = 0;
+                boolean refreshed = false;
 
                 for (FlowComponent item : items) {
 
                     if (item.getType() == ComponentType.TRIGGER) {
                         // these also react between intervals, so their blocks have to know this manager
-                        if (item.getConnectionSet() == ConnectionSet.REDSTONE
-                                || item.getConnectionSet() == ConnectionSet.BUD) {
+                        if (!refreshed && (item.getConnectionSet() == ConnectionSet.REDSTONE
+                                || item.getConnectionSet() == ConnectionSet.BUD)) {
                             refreshInventories();
+                            refreshed = true;
                         }
 
                         ComponentMenuInterval componentMenuInterval = (ComponentMenuInterval) item.getMenus()
@@ -486,6 +488,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
     }
 
+    /**
+     * Whether this is the manager that is currently in the world.
+     */
+    boolean isInWorld() {
+        return worldObj.blockExists(xCoord, yCoord, zCoord) && worldObj.getTileEntity(xCoord, yCoord, zCoord) == this;
+    }
+
     private void refreshInventories() {
         updateFirst();
 
@@ -498,8 +507,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void activateTrigger(FlowComponent component, EnumSet<ConnectionOption> validTriggerOutputs) {
-        // only the manager that is in the world runs its flow
-        if (!worldObj.blockExists(xCoord, yCoord, zCoord) || worldObj.getTileEntity(xCoord, yCoord, zCoord) != this) {
+        if (!isInWorld()) {
             return;
         }
 
@@ -510,6 +518,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void triggerRedstone(TileEntityInput inputTrigger) {
+        refreshInventories();
+
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.REDSTONE) {
                 redstoneTrigger.onRedstoneTrigger(item, inputTrigger);
@@ -722,6 +732,8 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
     }
 
     public void triggerBUD(TileEntityBUD tileEntityBUD) {
+        refreshInventories();
+
         for (FlowComponent item : items) {
             if (item.getType() == ComponentType.TRIGGER && item.getConnectionSet() == ConnectionSet.BUD) {
                 budTrigger.triggerBUD(item, tileEntityBUD);

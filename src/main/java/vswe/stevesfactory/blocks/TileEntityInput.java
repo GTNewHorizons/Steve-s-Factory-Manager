@@ -37,8 +37,15 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
                     direction.ordinal());
         }
 
-        for (int i = managerList.size() - 1; i >= 0; i--) {
-            managerList.get(i).triggerRedstone(this);
+        // a flow can change the list
+        List<TileEntityManager> managers = new ArrayList<TileEntityManager>(managerList);
+        for (int i = managers.size() - 1; i >= 0; i--) {
+            TileEntityManager manager = managers.get(i);
+            if (manager.isInWorld()) {
+                manager.triggerRedstone(this);
+            } else {
+                managerList.remove(manager);
+            }
         }
 
         oldPowered = isPowered;

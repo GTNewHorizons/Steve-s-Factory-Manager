@@ -441,13 +441,15 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             if (HAS_ADDONS) ADDONS_HOOKS.tickTriggers(this);
 
             timer++;
+
+            // these also react between intervals, so their blocks have to know this manager
+            if ((firstCommandExecution || timer >= 20)
+                    && (hasTrigger(ConnectionSet.REDSTONE) || hasTrigger(ConnectionSet.BUD))) {
+                refreshInventories();
+            }
+
             if (timer >= 20) {
                 timer = 0;
-
-                // these also react between intervals, so their blocks have to know this manager
-                if (hasTrigger(ConnectionSet.REDSTONE) || hasTrigger(ConnectionSet.BUD)) {
-                    refreshInventories();
-                }
 
                 for (FlowComponent item : items) {
 
@@ -474,6 +476,13 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
                 }
             }
         }
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        // connect again if this manager is loaded again
+        firstCommandExecution = true;
     }
 
     public void updateFirst() {

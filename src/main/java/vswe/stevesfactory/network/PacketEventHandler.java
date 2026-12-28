@@ -1,6 +1,7 @@
 package vswe.stevesfactory.network;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.tileentity.TileEntity;
@@ -52,7 +53,7 @@ public class PacketEventHandler {
     @SubscribeEvent
     public void onServerPacket(FMLNetworkEvent.ServerCustomPacketEvent event) {
         DataReader dr = new DataReader(event.packet.payload().array());
-        EntityPlayer player = ((NetHandlerPlayServer) event.handler).playerEntity;
+        EntityPlayerMP player = ((NetHandlerPlayServer) event.handler).playerEntity;
 
         boolean useContainer = dr.readBoolean();
 
@@ -69,10 +70,12 @@ public class PacketEventHandler {
             int y = dr.readData(DataBitHelper.WORLD_COORDINATE);
             int z = dr.readData(DataBitHelper.WORLD_COORDINATE);
 
-            TileEntity te = player.worldObj.getTileEntity(x, y, z);
-            if (te != null && te instanceof IPacketBlock) {
-                int id = dr.readData(((IPacketBlock) te).infoBitLength(true));
-                ((IPacketBlock) te).readData(dr, player, true, id);
+            // The player is added to a chunk's watchers before it has finished loading
+            if (player.worldObj.blockExists(x, y, z)
+                    && player.getServerForPlayer().getPlayerManager().isPlayerWatchingChunk(player, x >> 4, z >> 4)
+                    && player.worldObj.getTileEntity(x, y, z) instanceof IPacketBlock block) {
+                int id = dr.readData(block.infoBitLength(true));
+                block.readData(dr, player, true, id);
             }
         }
 

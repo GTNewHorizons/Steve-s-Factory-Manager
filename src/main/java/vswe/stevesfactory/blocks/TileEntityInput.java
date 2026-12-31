@@ -1,12 +1,15 @@
 package vswe.stevesfactory.blocks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.ForgeDirection;
+
+import vswe.stevesfactory.components.ConnectionSet;
 
 public class TileEntityInput extends TileEntityClusterElement implements IRedstoneNode, ISystemListener, ITriggerNode {
 
@@ -16,9 +19,7 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
 
     @Override
     public void added(TileEntityManager owner) {
-        if (!managerList.contains(owner)) {
-            managerList.add(owner);
-        }
+        owner.register(managerList);
     }
 
     @Override
@@ -37,8 +38,17 @@ public class TileEntityInput extends TileEntityClusterElement implements IRedsto
                     direction.ordinal());
         }
 
-        for (int i = managerList.size() - 1; i >= 0; i--) {
-            managerList.get(i).triggerRedstone(this);
+        if (Arrays.equals(isPowered, oldPowered)) {
+            oldPowered = isPowered;
+            return;
+        }
+
+        List<TileEntityManager> managers = TileEntityManager.getCurrentManagers(managerList, ConnectionSet.REDSTONE);
+        for (int i = managers.size() - 1; i >= 0; i--) {
+            TileEntityManager manager = managers.get(i);
+            if (managerList.contains(manager)) {
+                manager.triggerRedstone(this);
+            }
         }
 
         oldPowered = isPowered;

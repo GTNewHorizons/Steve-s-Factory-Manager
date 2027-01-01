@@ -196,6 +196,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
             FlowComponent component = items.get(i);
             if (i == idToRemove) {
                 component.setParent(null); // unlink it
+                component.clearConnections();
                 items.remove(i);
             } else {
                 component.updateConnectionIdsAtRemoval(idToRemove);
@@ -890,6 +891,7 @@ public class TileEntityManager extends TileEntity implements ITileEntityInterfac
         }
 
         for (FlowComponent item : items) {
+            item.removeInvalidConnections();
             item.linkParentAfterLoad();
         }
 

@@ -46,7 +46,7 @@ public class ComponentMenuGroup extends ComponentMenu {
     }
 
     private boolean inBounds(int mX, int mY) {
-        return (CollisionHelper.inBounds(0, 0, MENU_WIDTH, FlowComponent.getMenuOpenSize(), mX, mY));
+        return (CollisionHelper.inBounds(0, 0, MENU_WIDTH, getOpenHeight(), mX, mY));
     }
 
     @Override

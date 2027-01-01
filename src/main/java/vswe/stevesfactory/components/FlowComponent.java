@@ -1064,7 +1064,7 @@ public class FlowComponent implements IComponentNetworkReader, Comparable<FlowCo
             if (menus.get(i).isVisible()) {
                 ret += MENU_ITEM_SIZE_H - 1;
                 if (openMenuId == i) {
-                    ret += getMenuOpenSize() - 1;
+                    ret += menus.get(i).getOpenHeight() - 1;
                 }
             }
         }

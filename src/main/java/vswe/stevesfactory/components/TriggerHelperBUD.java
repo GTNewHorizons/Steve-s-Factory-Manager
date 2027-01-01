@@ -85,7 +85,7 @@ public class TriggerHelperBUD extends TriggerHelper {
         List<SlotInventoryHolder> receivers = CommandExecutor
                 .getContainers(item.getManager(), item.getMenus().get(containerId), blockType);
 
-        if (receivers != null) {
+        if (receivers != null && isSelected(receivers, tileEntityBUD)) {
             ComponentMenuContainer componentMenuContainer = (ComponentMenuContainer) item.getMenus().get(containerId);
 
             TileEntityBUD trigger = componentMenuContainer.getOption() == 0 ? tileEntityBUD : null;
@@ -104,5 +104,14 @@ public class TriggerHelperBUD extends TriggerHelper {
                 activateTrigger(item, valid);
             }
         }
+    }
+
+    private boolean isSelected(List<SlotInventoryHolder> detectors, TileEntityBUD source) {
+        for (SlotInventoryHolder detector : detectors) {
+            if (detector.getBUD() == source) {
+                return true;
+            }
+        }
+        return false;
     }
 }

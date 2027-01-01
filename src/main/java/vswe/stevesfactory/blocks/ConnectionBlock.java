@@ -29,6 +29,12 @@ public class ConnectionBlock implements IContainerSelection {
         this.cableDistance = cableDistance;
     }
 
+    ConnectionBlock(ConnectionBlock source) {
+        this(source.tileEntity, source.cableDistance);
+        types.addAll(source.types);
+        id = source.id;
+    }
+
     public void addType(ConnectionBlockType type) {
         types.add(type);
     }
@@ -87,6 +93,54 @@ public class ConnectionBlock implements IContainerSelection {
                 .getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
         return current == tileEntity || current instanceof TileEntityCluster
                 && ((TileEntityCluster) current).getElements().contains(tileEntity);
+    }
+
+    /** Keep a listener at the same inventory id when its chunk is loaded again. */
+    void refreshListener(TileEntityManager manager) {
+        if (!(tileEntity instanceof ISystemListener) || !isLoaded()) {
+            return;
+        }
+        refreshConnection(manager);
+    }
+
+    void refreshConnection(TileEntityManager manager) {
+        if (types.isEmpty()) {
+            return;
+        }
+        TileEntity current = currentTile();
+        if (current != null && current != tileEntity) {
+            if (tileEntity instanceof ISystemListener) {
+                ((ISystemListener) tileEntity).removed(manager);
+                ((ISystemListener) current).added(manager);
+            }
+            tileEntity = current;
+        }
+    }
+
+    /** Keep the slot when a block beyond an unloaded cable is recreated at the same position. */
+    ConnectionBlock currentCopy() {
+        TileEntity current = currentTile();
+        if (current == null) {
+            return null;
+        }
+        ConnectionBlock copy = new ConnectionBlock(this);
+        copy.tileEntity = current;
+        return copy;
+    }
+
+    private TileEntity currentTile() {
+        TileEntity current = tileEntity.getWorldObj()
+                .getTileEntity(tileEntity.xCoord, tileEntity.yCoord, tileEntity.zCoord);
+        if (current instanceof TileEntityCluster) {
+            for (TileEntityClusterElement element : ((TileEntityCluster) current).getElements()) {
+                if (element.getClass() == tileEntity.getClass()) {
+                    ((TileEntityCluster) current).setWorldObject(element);
+                    current = element;
+                    break;
+                }
+            }
+        }
+        return current != null && current.getClass() == tileEntity.getClass() ? current : null;
     }
 
     public void setId(int id) {
